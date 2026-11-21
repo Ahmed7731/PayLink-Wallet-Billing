@@ -5,7 +5,7 @@ Bill-payment and wallet backend (Java 21, Spring Boot, PostgreSQL).
 ## Run the system (needs only Docker)
 
 ```
-git clone https://github.com/<your-account>/PayLink-Wallet-Billing.git
+git clone https://github.com/Ahmed7731/PayLink-Wallet-Billing.git
 cd PayLink-Wallet-Billing
 docker compose up --build
 ```
