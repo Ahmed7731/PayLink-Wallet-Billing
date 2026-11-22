@@ -26,15 +26,18 @@ else Completed / Rejected / Refunded
   Pay -> DB: Log duplicate or conflict; no money movement; commit
   Pay --> Source: Return existing final result; flag conflict if needed
 else SentToBiller or Unknown with definitive failure
-  Pay -> DB: Append transition -> Failed and reason/evidence
+  Pay -> DB: Append transition -> Failed and reason/evidence; commit
   ref over Pay,DB
     Continue failed-payment hold release below
   end ref
 else Already Failed (recovery after an earlier failure record)
-  Pay -> DB: Keep Failed; inspect existing hold-release operation
+  Pay -> DB: Keep Failed; commit read transaction
+else Any other state / invalid failure event
+  Pay -> DB: Log invalid event; no transition or money movement; commit
 end
 
 group Continue ONLY for a Failed payment
+  Pay -> DB: Begin release transaction; lock payment and hold;\nrecheck Failed and unique release operation
   Pay -> DB: Read hold using unique payment reference
   alt Active hold and no prior release
     Pay -> DB: Append balanced release postings:\ndebit held liability, credit available liability\nfor full held principal + fee; add audit(who,when,why)
