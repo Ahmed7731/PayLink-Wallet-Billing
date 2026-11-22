@@ -1,0 +1,22 @@
+@startuml
+title PayLink use-case diagram
+
+' Use-case diagram
+' Owner: Teammate 3 (Support/admin lead)
+' TODO: add the real actors and use cases from the project brief.
+' Actors and use cases below are placeholders.
+
+left to right direction
+
+actor Customer
+actor "Support / Admin" as Admin
+
+rectangle PayLink {
+  usecase "(use case 1)" as UC1
+  usecase "(use case 2)" as UC2
+}
+
+Customer --> UC1
+Admin --> UC2
+
+@enduml
