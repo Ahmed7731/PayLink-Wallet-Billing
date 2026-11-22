@@ -1,20 +1,111 @@
 @startuml
-title Pay a bill
+!pragma teoz true
+title Pay a bill: reserve, send, then settle (Brief 2.2, 2.5-2.7)
+hide footbox
+autonumber
+actor "Customer / Agent" as User
+participant "Payment Processing" as Pay
+participant "Catalog / Fees / Fraud" as Rules
+database "Wallet + Ledger + Payment DB" as DB
+participant "Biller Integration\n(adapter selected by biller)" as Adapter
+participant "Mock Biller" as Biller
+queue "Durable events\nNotifications / Reconciliation" as Events
 
-' Sequence diagram: "pay a bill"
-' Owner: Teammate 2 (Payments lead)
-' TODO: fill in the real flow from the project brief.
-' Participants below are placeholders - rename or replace as the design settles.
-
-actor Customer
-participant "PayLink App" as App
-participant "Payment Service" as Payment
-database "PayLink DB" as DB
-
-Customer -> App: (request)
-App -> Payment: (process payment)
-Payment -> DB: (store result)
-Payment --> App: (result)
-App --> Customer: (confirmation)
-
+User -> Pay: Identify customer; inquire(biller, account fields)
+Pay -> Rules: Validate biller and inquiry fields
+Pay -> Adapter: inquire(account fields)
+Adapter -> Biller: Protocol-specific inquiry
+Biller --> Adapter: Bill amount / error
+Adapter --> Pay: Normalized bill / clear inquiry error
+Pay -> Rules: Calculate configured fee and total
+Pay --> User: Quote amount + fee + total, or inquiry error
+note over User,Pay
+Only a successful quote proceeds below.
+Agent funding/authorization: review choice A6.
+end note
+User -> Pay: Confirm quote; pay(idempotencyKey)
+Pay -> DB: Atomically claim (customer, key) + request fingerprint
+alt Key already exists
+  DB --> Pay: Original payment/reference/current result
+  Pay --> User: Return same result (different payload: conflict)
+else First request for this key
+  Pay -> DB: Create Initiated payment
+  Pay -> Rules: Check identity, verification, blocked status,\nsingle/daily limits and velocity
+  alt Checks fail
+    Pay -> DB: Initiated -> Rejected; save clear reason
+    Pay --> User: Rejected; no hold, no biller payment
+  else Checks pass
+    Pay -> DB: Atomic allowance check + available-funds check;\nledger reserve total available -> held;\nInitiated -> FundsHeld
+    note right of DB
+    Lock/conditional transaction prevents overspending.
+    Every money movement has balanced ledger
+    postings and an audit record. No balance overwrite.
+    end note
+    alt Insufficient funds / allowance lost to concurrent request
+      DB --> Pay: No reservation committed
+      Pay -> DB: Initiated -> Rejected; save reason
+      Pay --> User: Rejected; no biller payment
+    else Hold committed
+      Pay -> DB: Record original biller reference;\nFundsHeld -> SentToBiller at dispatch boundary
+      Pay -> Adapter: pay(reference, principal, bill details)
+      Adapter -> Biller: Protocol-specific payment (same reference)
+      alt Definitive success within timeout
+        Biller --> Adapter: Confirmed
+        Adapter --> Pay: Success(reference)
+        Pay -> DB: Atomic expected-state completion:\nSentToBiller -> Completed; consume held total;\npost principal payable + fee income;\nagent commission if applicable; audit + outbox event
+        Pay --> User: Completed + receipt reference
+      else Definitive refusal within timeout
+        Biller --> Adapter: Refused(error code)
+        Adapter --> Pay: Failure(reference, clear reason)
+        Pay -> DB: SentToBiller -> Failed; record evidence
+        ref over Pay,DB
+          Refund a failed payment: release hold once,
+          Failed -> Refunded, audit + failure event
+        end ref
+        Pay --> User: Failed payment; funds returned (Refunded)
+      else No final answer by 10 seconds / accepted only
+        opt Asynchronous initial acknowledgement
+          Biller --> Adapter: Accepted, not yet paid
+          Adapter --> Pay: Accepted(reference), no capture
+        end
+        Pay -> DB: SentToBiller -> Unknown; KEEP hold
+        Pay --> User: Still processing; funds reserved
+        loop At most 3 status queries: +1, +5, +15 min (A3)
+          Pay -> Adapter: queryStatus(original reference), if still Unknown
+          Adapter -> Biller: Status inquiry, NOT a fresh payment
+          Biller --> Adapter: Success / refusal / inconclusive
+          Adapter --> Pay: Normalized outcome
+          opt Definitive outcome while still Unknown
+            Pay -> DB: Success: Unknown -> Completed + capture once;\nrefusal: Unknown -> Failed, then release -> Refunded;\naudit + durable outcome event; stop remaining retries
+          end
+        end
+        note over Pay,Events
+        Still inconclusive after 3 queries: remain Unknown,
+        hold retained; wait for nightly reconciliation.
+        Retry timing anchor +1/+5/+15 is proposed (A3).
+        end note
+      end
+      opt TopUpNet callback arrives (may race with a query)
+        Biller -> Adapter: callback(original reference, success/failure, event ID)
+        Adapter -> Pay: Verified, matched normalized callback (A5)
+        Pay -> DB: Lock payment; deduplicate event; apply result only\nfrom SentToBiller or Unknown; capture/release once
+        note right of DB
+        Duplicate: ignore and log, no money movement.
+        Conflicting final result: flag for support;
+        never invent a transition from a final state.
+        end note
+      end
+      DB -->> Events: Deliver committed outcome from outbox
+      Events -->> User: Completion/failure SMS + push
+      note over DB,Events
+      Notification outage does not undo payment.
+      Failed SMS/email: retry 3 times, then undelivered.
+      Outbox and deduplication are proposed design safeguards.
+      end note
+      Biller -->> Events: Nightly settlement records
+      Events -> DB: Compare settlement with payment history
+      Events -> Events: Flag differences for support\n(including payment marked Failed/Refunded)
+    end
+  end
+end
 @enduml
