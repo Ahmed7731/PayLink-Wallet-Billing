@@ -95,8 +95,10 @@ else First request for this key
         never invent a transition from a final state.
         end note
       end
-      DB -->> Events: Deliver committed outcome from outbox
-      Events -->> User: Completion/failure SMS + push
+      opt A terminal financial outcome has committed
+        DB -->> Events: Deliver committed outcome from outbox
+        Events -->> User: Completion/failure SMS + push
+      end
       note over DB,Events
       Notification outage does not undo payment.
       Failed SMS/email: retry 3 times, then undelivered.
