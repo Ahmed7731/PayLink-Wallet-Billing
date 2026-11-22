@@ -1,0 +1,20 @@
+@startuml
+title Refund a failed payment
+
+' Sequence diagram: "refund a failed payment"
+' Owner: Teammate 2 (Payments lead)
+' TODO: fill in the real flow from the project brief.
+' Participants below are placeholders - rename or replace as the design settles.
+
+actor Customer
+participant "PayLink App" as App
+participant "Payment Service" as Payment
+database "PayLink DB" as DB
+
+Customer -> App: (request)
+App -> Payment: (detect failure / request refund)
+Payment -> DB: (store refund)
+Payment --> App: (refund result)
+App --> Customer: (confirmation)
+
+@enduml
