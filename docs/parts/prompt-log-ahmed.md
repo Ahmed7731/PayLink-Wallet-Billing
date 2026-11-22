@@ -1,9 +1,8 @@
-# Prompt Log - Ahmed
+# Prompt Log - Ahmed Hassan
 
-Personal prompt-log file. Rule: at least 2 rows per person in Phase 1.
-Merge these rows into docs/prompt-log.md before the deadline.
+These two rows document this AI-assisted drafting session, not Ahmed's personal approval. The request cells are summaries of the requested work, not verbatim saved prompts. Ahmed must add his own verdict after reading the files and preserve any actual follow-up prompts/answers. Do not count these rows as evidence of two wrong-first-answer corrections. The team still needs at least five Phase 1 entries, with two genuine correction examples, in `docs/prompt-log.md`.
 
-| Date | Author | Stage | Tool and model | Prompt | Summary of answer | Verdict (accepted, fixed, rejected) and why |
-|------|--------|-------|----------------|--------|-------------------|---------------------------------------------|
-|  | Ahmed |  |  |  |  |  |
-|  | Ahmed |  |  |  |  |  |
+| Date | Author | Stage | Tool and model | Prompt / request summary | Summary of answer | Verdict (accepted, fixed, rejected) and why |
+|---|---|---|---|---|---|---|
+| 2026-11-22 | Ahmed Hassan, AI-assisted draft | Requirements | Instinct; model not stated | Draft my Payments-lead part from the supplied official PayLink brief: FR-10 through FR-18, with the listed priorities and Given/When/Then criteria, including the hard cases. | Nine stories covering deduplication, allowed states, holds, timeouts, callbacks, adapters, fees, commission and limits. Unspecified fee/limit, rounding and retry details are labelled proposed decisions rather than official rules. | Pending Ahmed's review. Draft check against sections 2.5 and 3.2 preserves Unknown funds and the original Must/Should priorities. No claim of student acceptance. |
+| 2026-11-22 | Ahmed Hassan, AI-assisted draft | Design | Instinct; model not stated | Prepare the pay-bill and failed-payment-refund sequence diagrams from sections 2.2 and 2.7, and include short explanations I can study. | PlantUML sources show inquiry/quote, atomic hold, success/refusal/Unknown, delayed callback deduplication and a once-only ledger release before Refunded. Study notes explain the money example and questions for the TA. | Pending Ahmed's and teammate's review. Draft checks keep Completed terminal and separate optional FR-27; notification failure cannot undo a committed financial outcome. No fabricated rejection or test results. |
