@@ -1,0 +1,85 @@
+@startuml
+!pragma teoz true
+title Refund a failed payment: release the reserved total exactly once
+hide footbox
+autonumber
+participant "Biller Adapter / Retry /\nReconciliation" as Source
+participant "Payment Processing" as Pay
+database "Payment + Wallet + Ledger DB" as DB
+queue "Durable outcome events" as Events
+participant "Notifications" as Notify
+actor Customer
+
+note over Source,DB
+Source must provide definitive non-payment evidence:
+biller refusal, failure callback, or reconciliation
+that establishes the biller did not receive payment.
+A timeout or exhausted retries alone is NOT proof.
+end note
+Source -> Pay: handleFailure(reference, evidence, eventId)
+Pay -> DB: Begin transaction; lock payment;\ncheck source/reference and event uniqueness
+DB --> Pay: Payment state, hold, previous release
+alt Unknown with no definitive evidence
+  Pay -> DB: Record inconclusive observation; commit
+  Pay --> Source: Keep Unknown; keep money held
+else Completed / Rejected / Refunded
+  Pay -> DB: Log duplicate or conflict; no money movement; commit
+  Pay --> Source: Return existing final result; flag conflict if needed
+else SentToBiller or Unknown with definitive failure
+  Pay -> DB: Append transition -> Failed and reason/evidence; commit
+  ref over Pay,DB
+    Continue failed-payment hold release below
+  end ref
+else Already Failed (recovery after an earlier failure record)
+  Pay -> DB: Keep Failed; commit read transaction
+else Any other state / invalid failure event
+  Pay -> DB: Log invalid event; no transition or money movement; commit
+end
+
+group Continue ONLY for a Failed payment
+  Pay -> DB: Begin release transaction; lock payment and hold;\nrecheck Failed and unique release operation
+  Pay -> DB: Read hold using unique payment reference
+  alt Active hold and no prior release
+    Pay -> DB: Append balanced release postings:\ndebit held liability, credit available liability\nfor full held principal + fee; add audit(who,when,why)
+    note right of DB
+    Example: bill 350.00 + fee 2.50 = 352.50.
+    Before: available 147.50, held 352.50.
+    After: available 500.00, held 0.00.
+    Total wallet value stays 500.00.
+    Never overwrite a balance or delete old entries.
+    end note
+    Pay -> DB: Mark hold released; Failed -> Refunded;\nsave unique release ID + failure outcome outbox event
+    Pay -> DB: Commit atomically
+  else Prior committed release exists
+    Pay -> DB: Return existing Refunded result; commit/no-op
+    note right of DB
+    Normal atomic processing already saved Refunded.
+    A legacy inconsistent Failed + released hold needs
+    evidence-based recovery, never another wallet credit.
+    end note
+  else Hold missing / amount inconsistent
+    Pay -> DB: Roll back; keep Failed; record operational alert
+    Pay --> Source: Needs investigation; do not claim Refunded
+  end
+end
+
+opt A new release and its event committed
+  DB -->> Events: Relay one durable failure outcome
+  Events -> Notify: Send failure reason + funds-returned status
+  Notify -->> Customer: SMS + push (FR-22)
+  note right of Notify
+  Notification failure cannot reverse the refund.
+  SMS/email: 3 retries, then undelivered (FR-23).
+  Consumers deduplicate the outcome event.
+  end note
+end
+opt Later settlement contradicts Failed / Refunded
+  Source -> Pay: Settlement includes payment(reference)
+  Pay -> DB: Record reconciliation discrepancy for support
+  note over Pay,DB
+  No automatic debit or final-state transition.
+  Completed-payment refunds (FR-27) are a separate
+  optional flow requiring TA clarification (A6).
+  end note
+end
+@enduml
