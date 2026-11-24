@@ -144,6 +144,19 @@ entity verification_request {
   decided_at : timestamp
 }
 
+entity refund_request {
+  *id : bigint <<PK>>
+  --
+  *payment_id : uuid <<FK>>
+  *requested_by : uuid <<FK>>
+  decided_by : bigint <<FK>>
+  *status : varchar(10)
+  *reason : varchar(255)
+  decision_reason : varchar(255)
+  *requested_at : timestamp
+  decided_at : timestamp
+}
+
 entity payment_transition {
   *id : bigint <<PK>>
   --
@@ -297,6 +310,9 @@ account ||--o{ payment : payer
 account |o--o{ payment : agent
 account |o--o{ ledger_entry : agent
 account ||--o{ verification_request
+payment ||--o{ refund_request
+account ||--o{ refund_request : requested by
+staff_user |o--o{ refund_request
 staff_user |o--o{ verification_request
 account ||--o{ bill_inquiry
 biller_service ||--o{ bill_inquiry
@@ -331,7 +347,8 @@ end note
 note bottom of ledger_entry
   top_up_source is CARD or AGENT_CASH, only for TOP_UP entries (FR-4).
   entry_type values: TOPUP, HOLD, RELEASE, CHARGE, FEE_INCOME, COMMISSION, REFUND.
-  The FR-27 approval workflow for refunding a completed payment (Could) is not modelled yet.
+  refund_request holds the FR-27 request (PENDING, APPROVED, DECLINED).
+  Only one PENDING or APPROVED request per payment.
   FR-28 daily totals are computed by queries, not stored.
 end note
 

@@ -127,6 +127,13 @@ package "Payment Processing" {
     +createdAt : Instant
     +expiresAt : Instant
   }
+  class RefundRequest {
+    +status : PENDING, APPROVED or DECLINED
+    +reason : String
+    +decisionReason : String
+    +requestedAt : Instant
+    +decidedAt : Instant
+  }
   class PaymentService {
     +inquire(request) : BillInquiry
     +pay(inquiryReference, key) : Payment
@@ -312,6 +319,9 @@ Customer "1" -- "*" BillInquiry
 BillerService "1" -- "*" BillInquiry
 Payment "1" -- "*" PaymentTransition
 Payment "1" -- "0..1" Hold
+Payment "1" -- "*" RefundRequest
+Customer "1" -- "*" RefundRequest : requested by
+StaffUser "0..1" -- "*" RefundRequest : decided by
 Payment "1" -- "*" LedgerEntry
 Payment "1" -- "0..1" Commission
 Payment "1" -- "0..1" IdempotencyRecord
