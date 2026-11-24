@@ -58,7 +58,16 @@ The following are already specified in the brief:
 | A-21 | Payment status | What message does the customer see for Completed, Failed and Unknown? | A: one generic message. B: one clear message per state. | **B.** Completed shows the payment reference; Failed shows the reason and says the money is returned; Unknown says the payment is still being processed and never implies success or failure. | FR-9, FR-22 |
 | A-22 | Daily limit | What does the daily limit count, and what is a day? | A: bill amount only. B: bill amount plus fee. | **A.** The bill amount without the fee, counting payments in FundsHeld, SentToBiller, Unknown and Completed and ignoring Rejected, Failed and Refunded. A day is the calendar day in Africa/Cairo time. The same rule is used in FR-18. | FR-18 |
 | A-23 | Permissions | Who may see which data? | A: everyone sees all. B: role-based access. | **B.** A customer sees only their own wallet and history; support can search payments and block or unblock accounts; admin manages the catalog, fees and limits; an agent can record top-ups and pay for customers. | All |
-
+| A-24 | FR-27 | `Completed` is a final state in section 2.5, and `Refunded` can only come from `Failed`. A refund of a completed payment does not fit the life cycle. | The payment stays `Completed`. The refund is a separate request (pending, approved, declined). Approval adds one REFUND ledger entry. No new payment transition is added. |
+| A-25 | FR-27 | It is not stated how much is refunded, whether the fee comes back, whether an agent's commission is reversed, or who pays the refund. | The customer gets the exact total paid (amount plus fee) in the wallet that was charged. The PayLink system wallet pays it. The commission is not reversed. |
+| A-26 | FR-19 | "More than 5 payments in 60 seconds": it is not stated which payments count or which one starts the block. | Every payment the account starts counts, in a rolling 60-second window. The 6th is `Rejected` and starts the 10-minute block. |
+| A-27 | FR-19 | The rule says "one account", but an agent can legitimately pay for many customers in one minute. | The same rule applies to every account, including agents, until the instructor answers. |
+| A-28 | FR-19, FR-21 | It is not stated what a block stops, what happens to payments in progress, or whether support can lift a velocity block. | A block only rejects new payments. Payments in progress finish normally and failed-payment money still returns. A support unblock also clears a velocity block. A reason is required when support blocks. |
+| A-29 | FR-20 | "Reference" and "full history" are not defined. | The reference is the unique payment reference sent to the biller. Full history is every state change with its time plus the linked ledger entries, so state changes must be stored. |
+| A-30 | FR-22, FR-23 | The channels do not match. FR-22 sends SMS and push, the brief's retry rule says "SMS or email", and no FR sends email. The retry delay is not given. | The retry rule covers every channel. It means 1 first attempt plus 3 retries. The delay is a configuration value. Only `Completed` and `Failed` send an SMS and a push message. |
+| A-31 | FR-24 | "Fee and limit values" is not defined, and it is not stated what happens if a fee changes between a customer's inquiry and the payment. | Editable: limits, fees and tiers, promotion, commission percentage, velocity numbers. Not editable: rounding, biller timeout and retry rules. If the fee changes after the inquiry, the customer runs the inquiry again (same as a changed bill in A-14). |
+| A-32 | FR-25 | "Money movement" and "admin action" are not defined, and the relation to the ledger is not stated. | Every ledger entry type counts, plus support actions (block, unblock, refund approval). The audit record is saved in the same transaction as its ledger entry. Automatic events use `SYSTEM` as the actor. |
+| A-33 | FR-26 | The settlement file has no format, no list of billers that send one, and no day cut-off. | Each line holds the payment reference, amount and result. `Unknown` payments become `Completed` if listed and `Failed` if not. Every other difference is flagged and moves no money. A missing file is reported as "not received". |
 ## 4. Decision log
 
 Decisions A-01 to A-23 above are the working decisions of the requirements pack. Those marked "team assumption" or listed in section 5 are waiting for confirmation from the instructor or the team.
@@ -80,3 +89,9 @@ A decision changes from Proposed to Confirmed when a second team member approves
 4. How long should an inquiry stay valid? We assume 10 minutes. (A-14)
 5. Is a token-based login with the four roles acceptable? (A-03)
 6. How should NetCo be represented to customers, given it has no live inquiry? (A-15)
+7. **Refund model (FR-27):** `Completed` is final and FR-11 allows no other transitions. Is it acceptable to keep a refunded payment as `Completed` and track the refund as a separate request?
+8. **Refund amount (FR-27):** Should a refund of a completed payment return the service fee, and should an agent's commission be reversed?
+9. **Agent payments (FR-17, FR-19):** Which wallet is charged when an agent pays for a customer, and does the velocity rule apply to agent accounts?
+10. **Notification retries (FR-22, FR-23):** Should the 3 retries cover push and email as well as SMS, and how long should the delay between retries be?
+11. **Priorities (FR-19, FR-21, FR-26):** These are "Should", but section 2.2 step 4 and FR-13 (with section 2.5) depend on them. Should they be "Must"?
+
