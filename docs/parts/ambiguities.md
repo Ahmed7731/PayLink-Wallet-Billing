@@ -8,7 +8,7 @@ This document records details that the student brief does not fully define and t
 - **Ambiguity and decision:** something the brief leaves open, with the decision the team works with (section 3).
 - **Open question for the instructor:** decisions that are team assumptions and should be confirmed (section 5).
 
-Items A-01 to A-23 were found while analysing the brief for the requirements pack. Teammates 2 and 3 can add their own questions at the end of the table in section 3, using the next number (A-24, A-25, ...).
+Items A-01 to A-23 were found while analysing the brief for the requirements pack. Questions found while writing the stories FR-10 to FR-28 are added at the end of the table in section 3, using the next number (A-24, A-25, ...).
 
 ## 2. Confirmed facts — not open questions
 
@@ -56,19 +56,21 @@ The following are already specified in the brief:
 | A-19 | Payment (FR-9) | Can a customer pay part of a bill? | A: allow partial payments. B: full amount only. | **B.** Bills (electricity, water) are paid in full; AquaCo rejects amounts above the bill anyway. Mobile top-ups use a free amount inside the 5 to 10,000 EGP range. | FR-9 |
 | A-20 | Payment (FR-9) | What happens when the wallet cannot cover the total? | A: hold what is available. B: reject before holding. | **B.** The payment is Rejected with the reason "insufficient funds" before any hold is made and before the biller is called. | FR-9 |
 | A-21 | Payment status | What message does the customer see for Completed, Failed and Unknown? | A: one generic message. B: one clear message per state. | **B.** Completed shows the payment reference; Failed shows the reason and says the money is returned; Unknown says the payment is still being processed and never implies success or failure. | FR-9, FR-22 |
-| A-22 | Daily limit | What does the daily limit count, and what is a day? | A: bill amount only. B: bill amount plus fee. | **A.** The bill amount without the fee, counting payments in FundsHeld, SentToBiller, Unknown and Completed and ignoring Rejected, Failed and Refunded. A day is the calendar day in Africa/Cairo time. Teammate 2 uses the same rule in FR-18. | FR-18 |
+| A-22 | Daily limit | What does the daily limit count, and what is a day? | A: bill amount only. B: bill amount plus fee. | **A.** The bill amount without the fee, counting payments in FundsHeld, SentToBiller, Unknown and Completed and ignoring Rejected, Failed and Refunded. A day is the calendar day in Africa/Cairo time. The same rule is used in FR-18. | FR-18 |
 | A-23 | Permissions | Who may see which data? | A: everyone sees all. B: role-based access. | **B.** A customer sees only their own wallet and history; support can search payments and block or unblock accounts; admin manages the catalog, fees and limits; an agent can record top-ups and pay for customers. | All |
 
 ## 4. Decision log
 
 Decisions A-01 to A-23 above are the working decisions of the requirements pack. Those marked "team assumption" or listed in section 5 are waiting for confirmation from the instructor or the team.
 
-| Decision | Final decision | Decided by | Date | Confirmed by team |
+| Decision | Final decision | Decided by | Date | Status |
 |---|---|---|---|---|
-| D-01 | Registration with name, phone number (unique) and password; wallet created at registration (A-01, A-02, A-05) | Mahmoud Sultan | 2026-11-24 | Pending |
-| D-02 | Verification is a simulated request approved by an admin (A-04) | Mahmoud Sultan | 2026-11-24 | Pending |
-| D-03 | The ledger is the only source of truth; entries are immutable and written in one transaction (A-09, A-10) | Mahmoud Sultan | 2026-11-24 | Pending |
-| D-04 | The daily limit counts the bill amount without the fee, per Africa/Cairo day (A-22) | Mahmoud Sultan | 2026-11-24 | Pending |
+| D-01 | Registration with name, phone number (unique) and password; wallet created at registration (A-01, A-02, A-05) | Mahmoud Sultan | 2026-11-24 | Proposed |
+| D-02 | Verification is a simulated request approved by an admin (A-04) | Mahmoud Sultan | 2026-11-24 | Proposed |
+| D-03 | The ledger is the only source of truth; entries are immutable and written in one transaction (A-09, A-10) | Mahmoud Sultan | 2026-11-24 | Proposed |
+| D-04 | The daily limit counts the bill amount without the fee, per Africa/Cairo day (A-22) | Mahmoud Sultan | 2026-11-24 | Proposed |
+
+A decision changes from Proposed to Confirmed when a second team member approves the pull request that contains it. The Status cell is then updated with that person's name and the date.
 
 ## 5. Questions to send to the instructor (priority order)
 
