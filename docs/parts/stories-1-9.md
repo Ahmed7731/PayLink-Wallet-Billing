@@ -284,4 +284,4 @@ Then the payment is not sent to the biller
 And I am asked to run the inquiry again
 ```
 
-Notes: the wallet is charged the total, bill plus fee (confirmed in the brief's walkthrough). Repeated requests are FR-10, the life cycle is FR-11, holds and releases on failure are FR-12, and timeouts (Unknown) are FR-13; these belong to Teammate 2. Inquiry validity follows A-14.
+Notes: the wallet is charged the total, bill plus fee (confirmed in the brief's walkthrough). Repeated requests are FR-10, the life cycle is FR-11, holds and releases on failure are FR-12, and timeouts (Unknown) are FR-13; these are covered by the stories FR-10 to FR-13. Inquiry validity follows A-14.
