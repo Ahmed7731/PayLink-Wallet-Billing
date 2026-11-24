@@ -88,7 +88,7 @@
 
 **Acceptance criteria**
 
-1. **Given** an admin is logged in, **when** they change an editable value (see decision 11), **then** the new value is saved as an exact decimal or date and is used by the next payment, with no restart or redeploy.
+1. **Given** an admin is logged in, **when** they change an editable value (see A-31), **then** the new value is saved as an exact decimal or date and is used by the next payment, with no restart or redeploy.
 2. **Given** a change is not allowed (a negative or non-numeric value, a minimum above a maximum, an end date before a start date, or a user who is not an admin), **when** it is saved, **then** it is refused with a clear message and the old value stays.
 3. **Given** a change is saved, **when** it succeeds, **then** an audit record stores who changed it, the old value, the new value, and when.
 
@@ -137,7 +137,7 @@
 **Acceptance criteria**
 
 1. **Given** a payment is `Completed` and has no pending or approved refund, **when** its customer asks for a refund and gives a reason, **then** a refund request is saved as pending, the payment stays `Completed`, and no money moves yet. A request for any other payment is refused with a clear reason.
-2. **Given** a pending refund request, **when** support approves it, **then** one refund ledger entry credits the wallet with the exact amount, so the balance (the sum of ledger entries) goes up by that amount, and the request is marked approved.
+2. **Given** a pending refund request, **when** support approves it, **then** one refund ledger entry credits the wallet with the exact total paid (the amount plus the fee, see A-25), so the balance (the sum of ledger entries) goes up by that amount, and the request is marked approved.
 3. **Given** a pending refund request, **when** support declines it with a reason, **then** no money moves and the request is marked declined.
 
 **Notes:** Approving or declining is an audit record (FR-25). A payment can be refunded only once.
