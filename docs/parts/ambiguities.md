@@ -94,4 +94,3 @@ A decision changes from Proposed to Confirmed when a second team member approves
 9. **Agent payments (FR-17, FR-19):** Which wallet is charged when an agent pays for a customer, and does the velocity rule apply to agent accounts?
 10. **Notification retries (FR-22, FR-23):** Should the 3 retries cover push and email as well as SMS, and how long should the delay between retries be?
 11. **Priorities (FR-19, FR-21, FR-26):** These are "Should", but section 2.2 step 4 and FR-13 (with section 2.5) depend on them. Should they be "Must"?
-
