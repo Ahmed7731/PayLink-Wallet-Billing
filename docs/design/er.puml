@@ -1,0 +1,290 @@
+@startuml
+title PayLink ER diagram
+hide circle
+
+entity account {
+  *id : uuid <<PK>>
+  --
+  *account_type : varchar(10)
+  *name : varchar(100)
+  *phone : varchar(20) <<unique>>
+  email : varchar(100)
+  verification_level : varchar(10)
+  shop_name : varchar(100)
+  *created_at : timestamp
+}
+
+entity wallet {
+  *id : uuid <<PK>>
+  --
+  account_id : uuid <<FK>>
+  *wallet_type : varchar(10)
+  *currency : char(3)
+}
+
+entity ledger_entry {
+  *id : bigint <<PK>>
+  --
+  *wallet_id : uuid <<FK>>
+  payment_id : uuid <<FK>>
+  *bucket : varchar(10)
+  *entry_type : varchar(20)
+  *amount : numeric(19,2)
+  *reason : varchar(255)
+  *created_by : varchar(100)
+  *created_at : timestamp
+}
+
+entity hold {
+  *id : uuid <<PK>>
+  --
+  *wallet_id : uuid <<FK>>
+  *payment_id : uuid <<FK>>
+  *amount : numeric(19,2)
+  *status : varchar(10)
+  *created_at : timestamp
+  released_at : timestamp
+}
+
+entity biller {
+  *id : bigint <<PK>>
+  --
+  *code : varchar(30) <<unique>>
+  *name : varchar(100)
+  *protocol_type : varchar(30)
+  *active : boolean
+}
+
+entity biller_service {
+  *id : bigint <<PK>>
+  --
+  *biller_id : bigint <<FK>>
+  *name : varchar(100)
+  *service_type : varchar(30)
+  *min_amount : numeric(19,2)
+  *max_amount : numeric(19,2)
+  *active : boolean
+}
+
+entity biller_service_field {
+  *id : bigint <<PK>>
+  --
+  *biller_service_id : bigint <<FK>>
+  *field_name : varchar(50)
+  *label : varchar(100)
+  *required : boolean
+}
+
+entity fee_rule {
+  *id : bigint <<PK>>
+  --
+  *biller_service_id : bigint <<FK>>
+  *strategy_type : varchar(20)
+  fixed_fee : numeric(19,2)
+  percent_rate : numeric(6,4)
+  min_fee : numeric(19,2)
+  tier_threshold : numeric(19,2)
+  low_fee : numeric(19,2)
+  high_fee : numeric(19,2)
+}
+
+entity promotion {
+  *id : bigint <<PK>>
+  --
+  *biller_id : bigint <<FK>>
+  *start_at : timestamp
+  *end_at : timestamp
+  *active : boolean
+}
+
+entity payment {
+  *id : uuid <<PK>>
+  --
+  *reference : varchar(30) <<unique>>
+  *account_id : uuid <<FK>>
+  agent_id : uuid <<FK>>
+  *biller_service_id : bigint <<FK>>
+  biller_reference : varchar(50)
+  *bill_amount : numeric(19,2)
+  *fee_amount : numeric(19,2)
+  *total_amount : numeric(19,2)
+  *status : varchar(20)
+  failure_reason : varchar(255)
+  *created_at : timestamp
+  *updated_at : timestamp
+}
+
+entity payment_transition {
+  *id : bigint <<PK>>
+  --
+  *payment_id : uuid <<FK>>
+  from_status : varchar(20)
+  *to_status : varchar(20)
+  reason : varchar(255)
+  *created_at : timestamp
+}
+
+entity idempotency_record {
+  *id : bigint <<PK>>
+  --
+  *account_id : uuid <<FK>>
+  *payment_id : uuid <<FK>>
+  *idempotency_key : varchar(100)
+  *request_fingerprint : varchar(64)
+  *created_at : timestamp
+}
+
+entity biller_callback_event {
+  *id : bigint <<PK>>
+  --
+  payment_id : uuid <<FK>>
+  *event_id : varchar(100) <<unique>>
+  *biller_reference : varchar(50)
+  *outcome : varchar(20)
+  *status : varchar(20)
+  *received_at : timestamp
+}
+
+entity status_query_retry {
+  *id : bigint <<PK>>
+  --
+  *payment_id : uuid <<FK>>
+  *attempt_number : integer
+  *scheduled_at : timestamp
+  executed_at : timestamp
+  result : varchar(20)
+}
+
+entity commission {
+  *id : bigint <<PK>>
+  --
+  *payment_id : uuid <<FK>>
+  *agent_id : uuid <<FK>>
+  *amount : numeric(19,2)
+  *created_at : timestamp
+}
+
+entity account_block {
+  *id : bigint <<PK>>
+  --
+  *account_id : uuid <<FK>>
+  unblocked_by : bigint <<FK>>
+  *source : varchar(20)
+  *reason : varchar(255)
+  *blocked_at : timestamp
+  blocked_until : timestamp
+}
+
+entity notification_template {
+  *id : bigint <<PK>>
+  --
+  *code : varchar(50) <<unique>>
+  *channel : varchar(10)
+  *event_type : varchar(30)
+  *body : varchar(500)
+}
+
+entity notification {
+  *id : bigint <<PK>>
+  --
+  *payment_id : uuid <<FK>>
+  *account_id : uuid <<FK>>
+  *template_id : bigint <<FK>>
+  *channel : varchar(10)
+  *status : varchar(15)
+  *attempts : integer
+  last_attempt_at : timestamp
+  *created_at : timestamp
+}
+
+entity settlement_file {
+  *id : bigint <<PK>>
+  --
+  *biller_id : bigint <<FK>>
+  *business_date : date
+  *file_name : varchar(200)
+  *received_at : timestamp
+}
+
+entity settlement_record {
+  *id : bigint <<PK>>
+  --
+  *settlement_file_id : bigint <<FK>>
+  *biller_reference : varchar(50)
+  *amount : numeric(19,2)
+  *status : varchar(20)
+}
+
+entity reconciliation_difference {
+  *id : bigint <<PK>>
+  --
+  *settlement_record_id : bigint <<FK>>
+  payment_id : uuid <<FK>>
+  reviewed_by : bigint <<FK>>
+  *difference_type : varchar(30)
+  *review_status : varchar(20)
+  *created_at : timestamp
+}
+
+entity staff_user {
+  *id : bigint <<PK>>
+  --
+  *username : varchar(50) <<unique>>
+  *role : varchar(10)
+  *active : boolean
+}
+
+entity audit_log {
+  *id : bigint <<PK>>
+  --
+  *actor_type : varchar(20)
+  *actor_id : varchar(50)
+  *action : varchar(50)
+  *entity_type : varchar(30)
+  *entity_id : varchar(50)
+  *reason : varchar(255)
+  *created_at : timestamp
+}
+
+entity config_setting {
+  *setting_key : varchar(100) <<PK>>
+  --
+  *setting_value : varchar(200)
+  *updated_at : timestamp
+}
+
+account ||--o| wallet
+wallet ||--o{ ledger_entry
+payment |o--o{ ledger_entry
+wallet ||--o{ hold
+payment ||--o| hold
+biller ||--o{ biller_service
+biller_service ||--o{ biller_service_field
+biller_service ||--o| fee_rule
+biller ||--o{ promotion
+account ||--o{ payment : payer
+account |o--o{ payment : agent
+biller_service ||--o{ payment
+payment ||--o{ payment_transition
+account ||--o{ idempotency_record
+payment ||--o| idempotency_record
+payment |o--o{ biller_callback_event
+payment ||--o{ status_query_retry
+payment ||--o| commission
+account ||--o{ commission : agent
+account ||--o{ account_block
+staff_user |o--o{ account_block
+payment ||--o{ notification
+account ||--o{ notification
+notification_template ||--o{ notification
+biller ||--o{ settlement_file
+settlement_file ||--o{ settlement_record
+settlement_record ||--o{ reconciliation_difference
+payment |o--o{ reconciliation_difference
+staff_user |o--o{ reconciliation_difference
+
+note bottom of audit_log
+  audit_log and config_setting have no foreign keys:
+  audit_log points to any table through entity_type and entity_id.
+end note
+@enduml
