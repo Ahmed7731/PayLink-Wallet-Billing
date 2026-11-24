@@ -11,6 +11,8 @@ package "Accounts and Wallet" {
     +id : UUID
     +name : String
     +phone : String
+    +email : String
+    +createdAt : Instant
     +isBlocked() : boolean
   }
   class Customer {
@@ -22,6 +24,7 @@ package "Accounts and Wallet" {
   class Wallet {
     +id : UUID
     +walletType : CUSTOMER, AGENT or SYSTEM
+    +currency : String
     +availableBalance() : Money
     +heldBalance() : Money
   }
@@ -31,15 +34,21 @@ package "Accounts and Wallet" {
     +entryType : TOP_UP, HOLD, RELEASE, CAPTURE, FEE_INCOME, COMMISSION
     +amount : Money
     +reason : String
+    +createdBy : String
+    +topUpSource : CARD or AGENT_CASH
     +createdAt : Instant
   }
   class Hold {
     +id : UUID
     +amount : Money
     +status : ACTIVE, CAPTURED or RELEASED
+    +createdAt : Instant
+    +releasedAt : Instant
   }
   class AccountBlock {
     +source : VELOCITY_RULE or SUPPORT
+    +reason : String
+    +blockedAt : Instant
     +blockedUntil : Instant
   }
 }
@@ -49,17 +58,20 @@ package "Biller Catalog" {
     +id : long
     +code : String
     +name : String
+    +protocolType : String
     +active : boolean
   }
   class BillerService {
     +id : long
     +name : String
+    +serviceType : String
     +minAmount : Money
     +maxAmount : Money
     +active : boolean
   }
   class BillerServiceField {
     +fieldName : String
+    +label : String
     +required : boolean
   }
 }
@@ -74,6 +86,8 @@ package "Payment Processing" {
     +totalAmount : Money
     +status : PaymentStatus
     +failureReason : String
+    +createdAt : Instant
+    +updatedAt : Instant
   }
   enum PaymentStatus {
     INITIATED
@@ -94,6 +108,12 @@ package "Payment Processing" {
   class IdempotencyRecord {
     +idempotencyKey : String
     +requestFingerprint : String
+    +createdAt : Instant
+  }
+  class Quote {
+    +billAmount : Money
+    +feeAmount : Money
+    +totalAmount : Money
   }
   class PaymentService {
     +inquire(request) : Quote
@@ -116,7 +136,9 @@ package "Biller Integration" {
   }
   class BillerCallbackEvent {
     +eventId : String
+    +billerReference : String
     +outcome : String
+    +receivedAt : Instant
     +status : RECEIVED, APPLIED or IGNORED_DUPLICATE
   }
   interface RetryCommand {
@@ -125,6 +147,8 @@ package "Biller Integration" {
   class StatusQueryRetry {
     +attemptNumber : int
     +scheduledAt : Instant
+    +executedAt : Instant
+    +result : String
   }
 }
 
@@ -143,10 +167,15 @@ package "Fees and Commissions" {
     +strategyType : String
     +fixedFee : Money
     +percentRate : Decimal
+    +minFee : Money
+    +tierThreshold : Money
+    +lowFee : Money
+    +highFee : Money
   }
   class Promotion {
     +startAt : Instant
     +endAt : Instant
+    +active : boolean
   }
   class Commission {
     +amount : Money
@@ -159,6 +188,10 @@ package "Fraud Checks" {
     -next : FraudCheckHandler
     +setNext(handler)
     +check(context) : FraudResult
+  }
+  class FraudResult {
+    +passed : boolean
+    +reason : String
   }
   class SingleLimitRule
   class DailyLimitRule
@@ -182,9 +215,13 @@ package "Notifications" {
     +channel : SMS, EMAIL or PUSH
     +status : PENDING, SENT or UNDELIVERED
     +attempts : int
+    +lastAttemptAt : Instant
+    +createdAt : Instant
   }
   class NotificationTemplate {
     +code : String
+    +channel : SMS, EMAIL or PUSH
+    +eventType : String
     +body : String
   }
 }
@@ -193,14 +230,17 @@ package "Reconciliation" {
   class SettlementFile {
     +businessDate : Date
     +fileName : String
+    +receivedAt : Instant
   }
   class SettlementRecord {
     +billerReference : String
     +amount : Money
+    +status : String
   }
   class ReconciliationDifference {
     +differenceType : String
     +reviewStatus : String
+    +createdAt : Instant
   }
   class ReconciliationService {
     +reconcile(file)
@@ -211,17 +251,21 @@ package "Audit and Administration" {
   class StaffUser {
     +username : String
     +role : ADMIN or SUPPORT
+    +active : boolean
   }
   class AuditLog {
-    +actor : String
+    +actorType : String
+    +actorId : String
     +action : String
-    +entity : String
+    +entityType : String
+    +entityId : String
     +reason : String
     +createdAt : Instant
   }
   class ConfigSetting {
-    +key : String
-    +value : String
+    +settingKey : String
+    +settingValue : String
+    +updatedAt : Instant
   }
 }
 
@@ -232,10 +276,12 @@ class Money <<value object>> {
 
 Account <|-- Customer
 Account <|-- Agent
-Account "1" -- "0..1" Wallet : owns
+Account "0..1" -- "1" Wallet : owns
 Wallet "1" -- "*" LedgerEntry
 Wallet "1" -- "*" Hold
 Account "1" -- "*" AccountBlock
+StaffUser "0..1" -- "*" AccountBlock : unblocked by
+StaffUser "0..1" -- "*" ReconciliationDifference : reviewed by
 
 Biller "1" -- "*" BillerService
 BillerService "1" -- "*" BillerServiceField
@@ -259,6 +305,7 @@ Commission "*" --> "1" Agent
 PaymentService ..> FraudCheckHandler
 PaymentService ..> FeeCalculator
 PaymentService ..> BillerAdapterFactory
+PaymentService ..> Quote : returns
 PaymentService ..> PaymentEventPublisher
 
 BillerAdapter <|.. ElectroCoAdapter
@@ -280,6 +327,7 @@ FraudCheckHandler <|-- DailyLimitRule
 FraudCheckHandler <|-- VelocityRule
 FraudCheckHandler <|-- BlockedAccountRule
 FraudCheckHandler o-- FraudCheckHandler : next
+FraudCheckHandler ..> FraudResult : returns
 
 PaymentObserver <|.. NotificationService
 PaymentEventPublisher o-- "*" PaymentObserver
@@ -289,4 +337,13 @@ Biller "1" -- "*" SettlementFile
 SettlementFile "1" -- "*" SettlementRecord
 SettlementRecord "1" -- "*" ReconciliationDifference
 ReconciliationService ..> SettlementFile : reads
+note bottom of Wallet
+  SYSTEM wallets (PayLink fee income, biller payable)
+  have no Account.
+end note
+
+note bottom of Account
+  Stored in one table (account).
+  account_type tells Customer from Agent.
+end note
 @enduml
