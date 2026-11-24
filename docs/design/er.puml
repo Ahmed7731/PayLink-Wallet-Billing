@@ -9,6 +9,7 @@ entity account {
   *name : varchar(100)
   *phone : varchar(20) <<unique>>
   email : varchar(100)
+  *password_hash : varchar(100)
   verification_level : varchar(10)
   shop_name : varchar(100)
   *created_at : timestamp
@@ -28,9 +29,11 @@ entity ledger_entry {
   *wallet_id : uuid <<FK>>
   payment_id : uuid <<FK>>
   *bucket : varchar(10)
+  agent_id : uuid <<FK>>
   *entry_type : varchar(20)
   *amount : numeric(19,2)
   *reason : varchar(255)
+  reference : varchar(50)
   top_up_source : varchar(20)
   *created_by : varchar(100)
   *created_at : timestamp
@@ -73,6 +76,7 @@ entity biller_service_field {
   *biller_service_id : bigint <<FK>>
   *field_name : varchar(50)
   *label : varchar(100)
+  format : varchar(100)
   *required : boolean
 }
 
@@ -93,8 +97,8 @@ entity promotion {
   *id : bigint <<PK>>
   --
   *biller_id : bigint <<FK>>
-  *start_at : timestamp
-  *end_at : timestamp
+  *start_date : date
+  *end_date : date
   *active : boolean
 }
 
@@ -105,6 +109,7 @@ entity payment {
   *account_id : uuid <<FK>>
   agent_id : uuid <<FK>>
   *biller_service_id : bigint <<FK>>
+  inquiry_id : bigint <<FK>> <<unique>>
   biller_reference : varchar(50)
   *bill_amount : numeric(19,2)
   *fee_amount : numeric(19,2)
@@ -113,6 +118,43 @@ entity payment {
   failure_reason : varchar(255)
   *created_at : timestamp
   *updated_at : timestamp
+}
+
+entity bill_inquiry {
+  *id : bigint <<PK>>
+  --
+  *inquiry_reference : varchar(40) <<unique>>
+  *account_id : uuid <<FK>>
+  *biller_service_id : bigint <<FK>>
+  *input_values : varchar(500)
+  *bill_amount : numeric(19,2)
+  *fee_amount : numeric(19,2)
+  *total_amount : numeric(19,2)
+  *created_at : timestamp
+  *expires_at : timestamp
+}
+
+entity verification_request {
+  *id : bigint <<PK>>
+  --
+  *account_id : uuid <<FK>>
+  decided_by : bigint <<FK>>
+  *status : varchar(10)
+  *requested_at : timestamp
+  decided_at : timestamp
+}
+
+entity refund_request {
+  *id : bigint <<PK>>
+  --
+  *payment_id : uuid <<FK>>
+  *requested_by : uuid <<FK>>
+  decided_by : bigint <<FK>>
+  *status : varchar(10)
+  *reason : varchar(255)
+  decision_reason : varchar(255)
+  *requested_at : timestamp
+  decided_at : timestamp
 }
 
 entity payment_transition {
@@ -231,6 +273,7 @@ entity staff_user {
   *id : bigint <<PK>>
   --
   *username : varchar(50) <<unique>>
+  *password_hash : varchar(100)
   *role : varchar(10)
   *active : boolean
 }
@@ -265,6 +308,15 @@ biller_service ||--o| fee_rule
 biller ||--o{ promotion
 account ||--o{ payment : payer
 account |o--o{ payment : agent
+account |o--o{ ledger_entry : agent
+account ||--o{ verification_request
+payment ||--o{ refund_request
+account ||--o{ refund_request : requested by
+staff_user |o--o{ refund_request
+staff_user |o--o{ verification_request
+account ||--o{ bill_inquiry
+biller_service ||--o{ bill_inquiry
+bill_inquiry |o--o| payment
 biller_service ||--o{ payment
 payment ||--o{ payment_transition
 account ||--o{ idempotency_record
@@ -294,7 +346,9 @@ end note
 
 note bottom of ledger_entry
   top_up_source is CARD or AGENT_CASH, only for TOP_UP entries (FR-4).
-  FR-27 refund of a completed payment (Could) is not modelled yet.
+  entry_type values: TOPUP, HOLD, RELEASE, CHARGE, FEE_INCOME, COMMISSION, REFUND.
+  refund_request holds the FR-27 request (PENDING, APPROVED, DECLINED).
+  Only one PENDING or APPROVED request per payment.
   FR-28 daily totals are computed by queries, not stored.
 end note
 
