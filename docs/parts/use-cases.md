@@ -129,12 +129,12 @@ This document defines the 28 functional use cases for the **PayLink** backend sy
   1. Customer confirms payment with a unique `idempotency key`.
   2. System verifies the `idempotency key` (UC-10) and creates a payment in state `Initiated`.
   3. System runs Fraud Checks (daily limit, single-payment limit, velocity rule, blocked status) and verifies available wallet funds cover `bill amount + service fee`.
-  4. System moves the exact total from `available` to `held` via a ledger entry (`Initiated` $\rightarrow$ `FundsHeld`).
-  5. System sends the payment request to the biller with a unique reference (`FundsHeld` $\rightarrow$ `SentToBiller`).
+  4. System moves the exact total from `available` to `held` via a ledger entry (`Initiated` → `FundsHeld`).
+  5. System sends the payment request to the biller with a unique reference (`FundsHeld` → `SentToBiller`).
   6. Biller confirms payment; system transitions state to `Completed`, converts the hold into a final charge, credits PayLink's service fee income (and agent commission if applicable), and triggers SMS/push notifications.
 * **Alternative / Exception Flows:**
-  * *3a. Insufficient Funds or Fraud/Limit Check Fails:* Payment transitions to `Rejected` (`Initiated` $\rightarrow$ `Rejected`); no hold is placed and the biller is not called.
-  * *6a. Biller Refuses Payment:* Payment transitions `SentToBiller` $\rightarrow$ `Failed`, the hold is released back to `available` (`Failed` $\rightarrow$ `Refunded`), and failure notifications are sent.
+  * *3a. Insufficient Funds or Fraud/Limit Check Fails:* Payment transitions to `Rejected` (`Initiated` → `Rejected`); no hold is placed and the biller is not called.
+  * *6a. Biller Refuses Payment:* Payment transitions `SentToBiller` → `Failed`, the hold is released back to `available` (`Failed` → `Refunded`), and failure notifications are sent.
   * *1a. Expired or Changed Quote:* System rejects the confirmation and prompts the customer to run a new bill inquiry.
 
 ### UC-10: Handle Duplicate Payment Requests via Idempotency Key (FR-10)
@@ -155,11 +155,11 @@ This document defines the 28 functional use cases for the **PayLink** backend sy
 * **Main Success Scenario:**
   1. An event occurs (fraud check pass/fail, dispatch to biller, biller response, timeout, callback, reconciliation, or hold release).
   2. System validates that the transition is explicitly permitted by the payment life cycle:
-     * `Initiated` $\rightarrow$ `FundsHeld` or `Rejected`
-     * `FundsHeld` $\rightarrow$ `SentToBiller`
-     * `SentToBiller` $\rightarrow$ `Completed`, `Failed`, or `Unknown`
-     * `Unknown` $\rightarrow$ `Completed` or `Failed`
-     * `Failed` $\rightarrow$ `Refunded`
+     * `Initiated` → `FundsHeld` or `Rejected`
+     * `FundsHeld` → `SentToBiller`
+     * `SentToBiller` → `Completed`, `Failed`, or `Unknown`
+     * `Unknown` → `Completed` or `Failed`
+     * `Failed` → `Refunded`
   3. System saves the new state and records the state change timestamp.
 * **Alternative / Exception Flows:**
   * *2a. Invalid Transition or Final State:* If a payment is in a final state (`Completed`, `Rejected`, `Refunded`) or an illegal transition is attempted, the system refuses the state change and performs no money movement.
@@ -169,11 +169,11 @@ This document defines the 28 functional use cases for the **PayLink** backend sy
 * **Module:** Accounts and Wallet, Payment Processing
 * **Preconditions:** Payment is `Initiated` and passes all fraud and limit checks.
 * **Main Success Scenario:**
-  1. System atomically creates a hold ledger entry moving the exact total (`amount + fee`) from `available` to `held` (`Initiated` $\rightarrow$ `FundsHeld`) before contacting the biller; total wallet value (`available + held`) remains unchanged.
+  1. System atomically creates a hold ledger entry moving the exact total (`amount + fee`) from `available` to `held` (`Initiated` → `FundsHeld`) before contacting the biller; total wallet value (`available + held`) remains unchanged.
   2. Upon biller confirmation (`Completed`), system consumes the hold via balanced ledger postings for bill principal and fee income.
 * **Alternative / Exception Flows:**
-  * *2a. Biller Refuses (`Failed`):* System releases the full hold back to the customer's `available` balance via a reversing ledger entry and transitions the payment from `Failed` $\rightarrow$ `Refunded`.
-  * *1a. Concurrent Requests Exceeding Balance:* Atomic database locking ensures only one payment holds the funds; the competing payment is `Rejected` (`Initiated` $\rightarrow$ `Rejected`) so the available balance never goes negative.
+  * *2a. Biller Refuses (`Failed`):* System releases the full hold back to the customer's `available` balance via a reversing ledger entry and transitions the payment from `Failed` → `Refunded`.
+  * *1a. Concurrent Requests Exceeding Balance:* Atomic database locking ensures only one payment holds the funds; the competing payment is `Rejected` (`Initiated` → `Rejected`) so the available balance never goes negative.
   * *2b. Payment Enters `Unknown`:* Funds remain `held`; money is never released on a timeout alone.
 
 ### UC-13: Handle Biller Timeout and Re-Query Unknown Payments (FR-13)
@@ -181,10 +181,10 @@ This document defines the 28 functional use cases for the **PayLink** backend sy
 * **Module:** Payment Processing, Biller Integration
 * **Preconditions:** Payment is in state `SentToBiller` and the configured live biller timeout (`10` seconds) expires without a final response.
 * **Main Success Scenario:**
-  1. System transitions the payment from `SentToBiller` $\rightarrow$ `Unknown`, keeps the funds `held`, and informs the customer that the payment is processing.
+  1. System transitions the payment from `SentToBiller` → `Unknown`, keeps the funds `held`, and informs the customer that the payment is processing.
   2. System schedules up to `3` status re-queries using the original payment reference at configured intervals (`1` minute, `5` minutes, and `15` minutes).
-  3. If a re-query returns confirmation, the payment transitions `Unknown` $\rightarrow$ `Completed` and captures the hold.
-  4. If a re-query returns refusal, the payment transitions `Unknown` $\rightarrow$ `Failed`, releases the hold, and transitions `Failed` $\rightarrow$ `Refunded`.
+  3. If a re-query returns confirmation, the payment transitions `Unknown` → `Completed` and captures the hold.
+  4. If a re-query returns refusal, the payment transitions `Unknown` → `Failed`, releases the hold, and transitions `Failed` → `Refunded`.
 * **Alternative / Exception Flows:**
   * *4a. All 3 Retries Inconclusive:* Payment remains in `Unknown` with funds still `held` until daily reconciliation (UC-26) resolves it.
 
@@ -236,12 +236,12 @@ This document defines the 28 functional use cases for the **PayLink** backend sy
 * **Preconditions:** Agent is authenticated; customer account is identified and has sufficient funds.
 * **Main Success Scenario:**
   1. Agent initiates and confirms a bill payment on behalf of a customer.
-  2. System executes standard fraud checks, holds funds (`Initiated` $\rightarrow$ `FundsHeld`), and calls the biller (`SentToBiller`).
+  2. System executes standard fraud checks, holds funds (`Initiated` → `FundsHeld`), and calls the biller (`SentToBiller`).
   3. When the biller confirms (`Completed`), the system calculates the agent's commission as `40%` of the collected service fee using exact decimal math.
   4. System credits the commission amount to the agent's wallet via a ledger entry and writes an audit record.
 * **Alternative / Exception Flows:**
   * *3a. Zero Fee (Promotion):* If the service fee is `0.00` EGP, the commission is `0.00` EGP.
-  * *3b. Payment Not Completed:* If the payment is `Rejected`, `Failed`, `Unknown`, or `Refunded`, no commission is credited.
+  * *3b. Payment Not Completed:* If the payment is `Rejected`, `Failed` or `Refunded`, no commission is credited. If the payment is `Unknown`, no commission is credited yet. It is credited if the payment later becomes `Completed`.
 
 ### UC-18: Enforce Single-Payment and Daily Limits (FR-18)
 * **Primary Actor:** System
@@ -291,7 +291,7 @@ This document defines the 28 functional use cases for the **PayLink** backend sy
   1. Support employee selects an account and submits a block (or unblock) request with a mandatory reason.
   2. System updates the account's blocked status.
   3. System records the action in the audit log (support employee ID, timestamp, reason, old/new status) without creating any ledger entries.
-  4. While blocked, Fraud Checks immediately rejects any new payment initiated by the account (`Initiated` $\rightarrow$ `Rejected` with reason `"account blocked"`).
+  4. While blocked, Fraud Checks immediately rejects any new payment initiated by the account (`Initiated` → `Rejected` with reason `"account blocked"`).
 
 ### UC-22: Send SMS and Push Notifications on Payment Outcome (FR-22)
 * **Primary Actor:** System
@@ -344,8 +344,8 @@ This document defines the 28 functional use cases for the **PayLink** backend sy
 * **Main Success Scenario:**
   1. System ingests the biller's settlement file and compares every record against PayLink's payments for that biller and date using exact decimal amounts.
   2. For any payment currently in `Unknown`:
-     * If listed as paid in the settlement file, system transitions it `Unknown` $\rightarrow$ `Completed` and captures the hold.
-     * If confirmed absent from the settled window, system transitions it `Unknown` $\rightarrow$ `Failed`, releases the hold, and transitions `Failed` $\rightarrow$ `Refunded`.
+     * If listed as paid in the settlement file, system transitions it `Unknown` → `Completed` and captures the hold.
+     * If confirmed absent from the settled window, system transitions it `Unknown` → `Failed`, releases the hold, and transitions `Failed` → `Refunded`.
   3. System flags all discrepancies (missing in PayLink, missing in settlement file, amount mismatch, or listed in settlement file while marked `Failed` in PayLink) without moving money automatically on discrepancies.
   4. System generates the daily reconciliation report for support review.
 
@@ -357,7 +357,7 @@ This document defines the 28 functional use cases for the **PayLink** backend sy
   1. Customer submits a refund request for the `Completed` payment with a reason.
   2. System saves the refund request as `pending` without moving any money (note: in the core payment life cycle, `Completed` is a final state, so post-completion refunds are tracked as a linked refund request rather than reversing failed-payment holds).
   3. Support employee reviews the request and approves it.
-  4. System creates a single reversing refund ledger entry crediting the exact decimal amount back to the customer's `available` wallet balance, marks the refund request `approved`, and writes an audit log entry.
+  4. System creates a single reversing refund ledger entry crediting the exact total paid (amount plus fee, see A-25) back to the customer's `available` wallet balance, marks the refund request `approved`, and writes an audit log entry.
 * **Alternative / Exception Flows:**
   * *1a. Payment Not Completed or Already Refunded:* System refuses the request with a clear reason.
   * *3a. Support Declines Request:* Support declines with a reason; system marks the request `declined`, moves no money, and logs the decision in the audit log.
