@@ -1,0 +1,147 @@
+@startuml
+title PayLink use case diagram
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam nodesep 12
+skinparam ranksep 40
+
+skinparam usecase {
+  BackgroundColor #EBF8FF
+  BorderColor #3182CE
+  FontSize 11
+}
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #2B6CB0
+}
+
+actor Customer
+actor Agent
+actor "Support Employee" as Support
+actor Admin
+
+rectangle "PayLink Backend System" {
+
+  package "Accounts and Wallet" {
+    usecase "UC-01: Register Customer\nAccount (Basic)" as UC01
+    usecase "UC-02: Upgrade Customer\nto Verified" as UC02
+    usecase "UC-03: View Wallet Balance\nand Ledger History" as UC03
+    usecase "UC-04: Top Up Wallet\n(Card or Agent Cash)" as UC04
+    usecase "UC-05: Record Ledger Entries\nand Compute Balances" as UC05
+    usecase "UC-21: Block or Unblock\nCustomer Account" as UC21
+    usecase "UC-25: Write Immutable\nAudit Log" as UC25
+  }
+
+  package "Biller Catalog" {
+    usecase "UC-06: Add, Edit and Disable\nBillers and Services" as UC06
+    usecase "UC-07: View Active Billers and\nRequired Input Fields" as UC07
+  }
+
+  package "Payment Processing" {
+    usecase "UC-08: Run Bill Inquiry\nand See Fee Quote" as UC08
+    usecase "UC-09: Pay a Bill\nfrom Wallet" as UC09
+    usecase "UC-10: Deduplicate Requests\n(Idempotency Key)" as UC10
+    usecase "UC-11: Enforce Payment\nLife Cycle States" as UC11
+    usecase "UC-12: Hold Funds Before Biller\nand Release on Failure" as UC12
+    usecase "UC-13: Handle Timeout (Unknown)\nand Re-Query Payment" as UC13
+    usecase "UC-17: Process Agent-Assisted\nPayment" as UC17
+    usecase "UC-20: Search Payment and\nView Full History" as UC20
+    usecase "UC-27: Request and Approve Refund\n(Completed Payment)" as UC27
+  }
+
+  package "Biller Integration" {
+    usecase "UC-14: Process Async\nBiller Callbacks (TopUpNet)" as UC14
+    usecase "UC-15: Communicate with Billers\n(Unified Flow)" as UC15
+  }
+
+  package "Fees and Commissions" {
+    usecase "UC-16: Calculate Service Fees\nand Active Promotions" as UC16
+    usecase "UC-24: Edit Fees and Limits\nat Runtime" as UC24
+  }
+
+  package "Fraud Checks" {
+    usecase "UC-18: Enforce Single-Payment\nand Daily Limits" as UC18
+    usecase "UC-19: Enforce Velocity Limit\nand 10-Minute Block" as UC19
+  }
+
+  package "Notifications" {
+    usecase "UC-22: Send SMS and Push on\nCompletion or Failure" as UC22
+    usecase "UC-23: Retry Failed Notifications\n(Up to 3 Times)" as UC23
+  }
+
+  package "Reconciliation" {
+    usecase "UC-26: Run Daily Settlement\nReconciliation Report" as UC26
+    usecase "UC-28: View Daily Business\nTotals Report" as UC28
+  }
+}
+
+actor "Biller Systems\n(ElectroCo, AquaCo, TopUpNet)" as Biller <<system>>
+actor "Simulated Card Gateway" as CardGW <<system>>
+actor "Notification Provider\n(SMS, Push, Email)" as NotifGW <<system>>
+actor "System Scheduler\n(Timeout, Retry, Reconciliation)" as Scheduler <<system>>
+
+Customer --> UC01
+Customer --> UC02
+Customer --> UC03
+Customer --> UC04
+Customer --> UC07
+Customer --> UC08
+Customer --> UC09
+Customer --> UC27
+
+Agent --> UC04
+Agent --> UC17
+
+Support --> UC20
+Support --> UC21
+Support --> UC26
+Support --> UC27
+
+Admin --> UC02
+Admin --> UC06
+Admin --> UC24
+Admin --> UC28
+
+UC14 <-- Biller
+UC15 --> Biller
+UC04 --> CardGW
+UC22 --> NotifGW
+UC23 --> NotifGW
+UC13 <-- Scheduler
+UC23 <-- Scheduler
+UC26 <-- Scheduler
+
+UC04 ..> UC05 : <<include>>
+UC08 ..> UC15 : <<include>>
+UC08 ..> UC16 : <<include>>
+UC09 ..> UC10 : <<include>>
+UC09 ..> UC11 : <<include>>
+UC09 ..> UC12 : <<include>>
+UC09 ..> UC15 : <<include>>
+UC09 ..> UC18 : <<include>>
+UC09 ..> UC19 : <<include>>
+UC09 ..> UC22 : <<include>>
+UC12 ..> UC05 : <<include>>
+UC17 ..> UC09 : <<include>>
+UC17 ..> UC16 : <<include>>
+UC17 ..> UC05 : <<include>>
+UC27 ..> UC05 : <<include>>
+UC02 ..> UC25 : <<include>>
+UC05 ..> UC25 : <<include>>
+UC06 ..> UC25 : <<include>>
+UC21 ..> UC25 : <<include>>
+UC24 ..> UC25 : <<include>>
+UC27 ..> UC25 : <<include>>
+UC13 ..> UC09 : <<extend>>
+UC14 ..> UC09 : <<extend>>
+UC23 ..> UC22 : <<extend>>
+
+legend right
+  Payment states (brief section 2.5):
+  Initiated, FundsHeld, SentToBiller, Completed,
+  Failed, Unknown, Rejected, Refunded.
+  Only a Failed payment becomes Refunded.
+  All money uses exact decimal types (EGP).
+endlegend
+@enduml
