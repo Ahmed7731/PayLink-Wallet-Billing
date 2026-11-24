@@ -12,6 +12,7 @@ package "Accounts and Wallet" {
     +name : String
     +phone : String
     +email : String
+    +passwordHash : String
     +createdAt : Instant
     +isBlocked() : boolean
   }
@@ -20,6 +21,11 @@ package "Accounts and Wallet" {
   }
   class Agent {
     +shopName : String
+  }
+  class VerificationRequest {
+    +status : PENDING, APPROVED or REJECTED
+    +requestedAt : Instant
+    +decidedAt : Instant
   }
   class Wallet {
     +id : UUID
@@ -31,7 +37,8 @@ package "Accounts and Wallet" {
   class LedgerEntry {
     +id : long
     +bucket : AVAILABLE or HELD
-    +entryType : TOP_UP, HOLD, RELEASE, CAPTURE, FEE_INCOME, COMMISSION
+    +entryType : TOPUP, HOLD, RELEASE, CHARGE, FEE_INCOME, COMMISSION, REFUND
+    +reference : String
     +amount : Money
     +reason : String
     +createdBy : String
@@ -72,6 +79,7 @@ package "Biller Catalog" {
   class BillerServiceField {
     +fieldName : String
     +label : String
+    +format : String
     +required : boolean
   }
 }
@@ -110,14 +118,18 @@ package "Payment Processing" {
     +requestFingerprint : String
     +createdAt : Instant
   }
-  class Quote {
+  class BillInquiry {
+    +inquiryReference : String
+    +inputValues : String
     +billAmount : Money
     +feeAmount : Money
     +totalAmount : Money
+    +createdAt : Instant
+    +expiresAt : Instant
   }
   class PaymentService {
-    +inquire(request) : Quote
-    +pay(request, key) : Payment
+    +inquire(request) : BillInquiry
+    +pay(inquiryReference, key) : Payment
   }
 }
 
@@ -173,8 +185,8 @@ package "Fees and Commissions" {
     +highFee : Money
   }
   class Promotion {
-    +startAt : Instant
-    +endAt : Instant
+    +startDate : Date
+    +endDate : Date
     +active : boolean
   }
   class Commission {
@@ -250,6 +262,7 @@ package "Reconciliation" {
 package "Audit and Administration" {
   class StaffUser {
     +username : String
+    +passwordHash : String
     +role : ADMIN or SUPPORT
     +active : boolean
   }
@@ -281,6 +294,9 @@ Wallet "1" -- "*" LedgerEntry
 Wallet "1" -- "*" Hold
 Account "1" -- "*" AccountBlock
 StaffUser "0..1" -- "*" AccountBlock : unblocked by
+Customer "1" -- "*" VerificationRequest
+StaffUser "0..1" -- "*" VerificationRequest : decided by
+LedgerEntry "*" --> "0..1" Agent : top-up recorded by
 StaffUser "0..1" -- "*" ReconciliationDifference : reviewed by
 
 Biller "1" -- "*" BillerService
@@ -291,6 +307,9 @@ Biller "1" -- "*" Promotion
 Payment "*" --> "1" Customer : payer
 Payment "*" --> "0..1" Agent : paid by agent
 Payment "*" --> "1" BillerService
+Payment "0..1" -- "0..1" BillInquiry
+Customer "1" -- "*" BillInquiry
+BillerService "1" -- "*" BillInquiry
 Payment "1" -- "*" PaymentTransition
 Payment "1" -- "0..1" Hold
 Payment "1" -- "*" LedgerEntry
@@ -305,7 +324,7 @@ Commission "*" --> "1" Agent
 PaymentService ..> FraudCheckHandler
 PaymentService ..> FeeCalculator
 PaymentService ..> BillerAdapterFactory
-PaymentService ..> Quote : returns
+PaymentService ..> BillInquiry : creates and checks
 PaymentService ..> PaymentEventPublisher
 
 BillerAdapter <|.. ElectroCoAdapter
