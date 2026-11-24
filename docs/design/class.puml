@@ -1,0 +1,292 @@
+@startuml
+title PayLink domain class diagram
+skinparam classAttributeIconSize 0
+skinparam nodesep 25
+skinparam ranksep 35
+hide empty members
+left to right direction
+
+package "Accounts and Wallet" {
+  abstract class Account {
+    +id : UUID
+    +name : String
+    +phone : String
+    +isBlocked() : boolean
+  }
+  class Customer {
+    +verificationLevel : BASIC or VERIFIED
+  }
+  class Agent {
+    +shopName : String
+  }
+  class Wallet {
+    +id : UUID
+    +walletType : CUSTOMER, AGENT or SYSTEM
+    +availableBalance() : Money
+    +heldBalance() : Money
+  }
+  class LedgerEntry {
+    +id : long
+    +bucket : AVAILABLE or HELD
+    +entryType : TOP_UP, HOLD, RELEASE, CAPTURE, FEE_INCOME, COMMISSION
+    +amount : Money
+    +reason : String
+    +createdAt : Instant
+  }
+  class Hold {
+    +id : UUID
+    +amount : Money
+    +status : ACTIVE, CAPTURED or RELEASED
+  }
+  class AccountBlock {
+    +source : VELOCITY_RULE or SUPPORT
+    +blockedUntil : Instant
+  }
+}
+
+package "Biller Catalog" {
+  class Biller {
+    +id : long
+    +code : String
+    +name : String
+    +active : boolean
+  }
+  class BillerService {
+    +id : long
+    +name : String
+    +minAmount : Money
+    +maxAmount : Money
+    +active : boolean
+  }
+  class BillerServiceField {
+    +fieldName : String
+    +required : boolean
+  }
+}
+
+package "Payment Processing" {
+  class Payment {
+    +id : UUID
+    +reference : String
+    +billerReference : String
+    +billAmount : Money
+    +feeAmount : Money
+    +totalAmount : Money
+    +status : PaymentStatus
+    +failureReason : String
+  }
+  enum PaymentStatus {
+    INITIATED
+    FUNDS_HELD
+    SENT_TO_BILLER
+    COMPLETED
+    FAILED
+    UNKNOWN
+    REJECTED
+    REFUNDED
+  }
+  class PaymentTransition {
+    +fromStatus : PaymentStatus
+    +toStatus : PaymentStatus
+    +reason : String
+    +createdAt : Instant
+  }
+  class IdempotencyRecord {
+    +idempotencyKey : String
+    +requestFingerprint : String
+  }
+  class PaymentService {
+    +inquire(request) : Quote
+    +pay(request, key) : Payment
+  }
+}
+
+package "Biller Integration" {
+  interface BillerAdapter {
+    +inquire(request)
+    +pay(request)
+    +queryStatus(billerReference)
+  }
+  class ElectroCoAdapter
+  class AquaCoAdapter
+  class TopUpNetAdapter
+  class NetCoAdapter <<optional>>
+  class BillerAdapterFactory {
+    +getAdapter(biller) : BillerAdapter
+  }
+  class BillerCallbackEvent {
+    +eventId : String
+    +outcome : String
+    +status : RECEIVED, APPLIED or IGNORED_DUPLICATE
+  }
+  interface RetryCommand {
+    +execute()
+  }
+  class StatusQueryRetry {
+    +attemptNumber : int
+    +scheduledAt : Instant
+  }
+}
+
+package "Fees and Commissions" {
+  interface FeeStrategy {
+    +calculateFee(amount) : Money
+  }
+  class FixedFeeStrategy
+  class PercentageFeeStrategy
+  class TieredFeeStrategy
+  class PromotionFeeStrategy
+  class FeeCalculator {
+    +calculate(service, amount, atTime) : Money
+  }
+  class FeeRule {
+    +strategyType : String
+    +fixedFee : Money
+    +percentRate : Decimal
+  }
+  class Promotion {
+    +startAt : Instant
+    +endAt : Instant
+  }
+  class Commission {
+    +amount : Money
+    +createdAt : Instant
+  }
+}
+
+package "Fraud Checks" {
+  abstract class FraudCheckHandler {
+    -next : FraudCheckHandler
+    +setNext(handler)
+    +check(context) : FraudResult
+  }
+  class SingleLimitRule
+  class DailyLimitRule
+  class VelocityRule
+  class BlockedAccountRule
+}
+
+package "Notifications" {
+  interface PaymentObserver {
+    +onPaymentEvent(event)
+  }
+  class PaymentEventPublisher {
+    +subscribe(observer)
+    +publish(event)
+  }
+  class NotificationService {
+    +send(notification)
+    +retryFailed()
+  }
+  class Notification {
+    +channel : SMS, EMAIL or PUSH
+    +status : PENDING, SENT or UNDELIVERED
+    +attempts : int
+  }
+  class NotificationTemplate {
+    +code : String
+    +body : String
+  }
+}
+
+package "Reconciliation" {
+  class SettlementFile {
+    +businessDate : Date
+    +fileName : String
+  }
+  class SettlementRecord {
+    +billerReference : String
+    +amount : Money
+  }
+  class ReconciliationDifference {
+    +differenceType : String
+    +reviewStatus : String
+  }
+  class ReconciliationService {
+    +reconcile(file)
+  }
+}
+
+package "Audit and Administration" {
+  class StaffUser {
+    +username : String
+    +role : ADMIN or SUPPORT
+  }
+  class AuditLog {
+    +actor : String
+    +action : String
+    +entity : String
+    +reason : String
+    +createdAt : Instant
+  }
+  class ConfigSetting {
+    +key : String
+    +value : String
+  }
+}
+
+class Money <<value object>> {
+  +amount : BigDecimal
+  +currency : String
+}
+
+Account <|-- Customer
+Account <|-- Agent
+Account "1" -- "0..1" Wallet : owns
+Wallet "1" -- "*" LedgerEntry
+Wallet "1" -- "*" Hold
+Account "1" -- "*" AccountBlock
+
+Biller "1" -- "*" BillerService
+BillerService "1" -- "*" BillerServiceField
+BillerService "1" -- "0..1" FeeRule
+Biller "1" -- "*" Promotion
+
+Payment "*" --> "1" Customer : payer
+Payment "*" --> "0..1" Agent : paid by agent
+Payment "*" --> "1" BillerService
+Payment "1" -- "*" PaymentTransition
+Payment "1" -- "0..1" Hold
+Payment "1" -- "*" LedgerEntry
+Payment "1" -- "0..1" Commission
+Payment "1" -- "0..1" IdempotencyRecord
+Payment "1" -- "*" Notification
+Payment "1" -- "*" BillerCallbackEvent
+Payment "1" -- "*" StatusQueryRetry
+Payment "0..1" -- "*" ReconciliationDifference
+Commission "*" --> "1" Agent
+
+PaymentService ..> FraudCheckHandler
+PaymentService ..> FeeCalculator
+PaymentService ..> BillerAdapterFactory
+PaymentService ..> PaymentEventPublisher
+
+BillerAdapter <|.. ElectroCoAdapter
+BillerAdapter <|.. AquaCoAdapter
+BillerAdapter <|.. TopUpNetAdapter
+BillerAdapter <|.. NetCoAdapter
+BillerAdapterFactory ..> BillerAdapter : creates
+RetryCommand <|.. StatusQueryRetry
+
+FeeStrategy <|.. FixedFeeStrategy
+FeeStrategy <|.. PercentageFeeStrategy
+FeeStrategy <|.. TieredFeeStrategy
+FeeStrategy <|.. PromotionFeeStrategy
+FeeCalculator ..> FeeStrategy : picks
+FeeCalculator ..> FeeRule : reads
+
+FraudCheckHandler <|-- SingleLimitRule
+FraudCheckHandler <|-- DailyLimitRule
+FraudCheckHandler <|-- VelocityRule
+FraudCheckHandler <|-- BlockedAccountRule
+FraudCheckHandler o-- FraudCheckHandler : next
+
+PaymentObserver <|.. NotificationService
+PaymentEventPublisher o-- "*" PaymentObserver
+NotificationService ..> NotificationTemplate : uses
+
+Biller "1" -- "*" SettlementFile
+SettlementFile "1" -- "*" SettlementRecord
+SettlementRecord "1" -- "*" ReconciliationDifference
+ReconciliationService ..> SettlementFile : reads
+@enduml
