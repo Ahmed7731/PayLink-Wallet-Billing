@@ -1,8 +1,24 @@
-# PayLink Requirements
+# PayLink Requirements Pack (Phase 1)
 
-This document consolidates the project requirements sources. Requirements stated in the student brief are distinguished from team assumptions and open questions in the ambiguities section. The FR-10 to FR-18 stories remain marked as a draft for Ahmed Hassan to review.
+This file collects the requirements pack of the PayLink year work project. The source files are in `docs/parts/` and the diagrams are in `docs/design/`.
 
-## PayLink — Problem Summary & Stakeholders
+## Team
+
+| Member | Role in Phase 1 | Main files |
+|---|---|---|
+| Ahmed Mansour | Quality and DevOps lead | Repository, Docker, CI, class diagram, ER diagram, payment state diagram, non-functional requirements, final merge, PDF |
+| Mahmoud Sultan | Requirements and product lead | Problem summary, stakeholders, stories FR-1 to FR-9, ambiguities and decisions |
+| Ahmed Hassan | Payments lead | Stories FR-10 to FR-18, sequence diagrams (pay a bill, refund a failed payment) |
+| Mark Emad | Use-Case and Support lead | Stories FR-19 to FR-28, use cases, use-case diagram |
+
+## Contents
+
+- Part A: Problem summary and stakeholders
+- Part B: User stories (28 stories, FR-1 to FR-28)
+- Part C: Non-functional requirements (8, measurable)
+- Part D: Ambiguities, questions and decisions
+
+## Part A: Problem summary and stakeholders
 
 ### 1. Problem summary
 
@@ -65,7 +81,7 @@ This summary does not assume a production banking/card processor, real SMS provi
 
 #### 3.2 Stakeholder/permission caution
 
-The brief identifies the roles and some of their actions, but it does not fully define the authentication mechanism, detailed role-permission matrix, or approval workflow. Those details are recorded as open questions in `parts/ambiguities.md` rather than silently assumed here.
+The brief identifies the roles and some of their actions, but it does not fully define the authentication mechanism, detailed role-permission matrix, or approval workflow. Those details are recorded as open questions in `ambiguities.md` rather than silently assumed here.
 
 ### 4. Confirmed business facts relevant to requirements
 
@@ -87,19 +103,42 @@ The following are stated in the student brief and should be treated as fixed pro
 | Unknown payment retries | Re-query after 1, 5, and 15 minutes, up to 3 times, then wait for reconciliation |
 | Notification retry | Failed SMS/email is retried 3 times, then marked undelivered |
 
+## Part B: User stories
 
+There is one user story for each functional requirement of the brief, **28 stories in total**: 19 Must, 7 Should and 2 Could. Every story has acceptance criteria in Given/When/Then form. Stories are written by module group:
 
----
+| ID | Requirement | Priority | Stories file |
+|---|---|---|---|
+| FR-1 | Register with a basic verification level | Must | `docs/parts/stories-1-9.md` |
+| FR-2 | Upgrade to verified, which raises limits | Should | `docs/parts/stories-1-9.md` |
+| FR-3 | View wallet balance (available and held) and history | Must | `docs/parts/stories-1-9.md` |
+| FR-4 | Top up the wallet (simulated card or agent cash) | Must | `docs/parts/stories-1-9.md` |
+| FR-5 | Every balance change creates a ledger entry | Must | `docs/parts/stories-1-9.md` |
+| FR-6 | Admin adds, edits and disables billers and services | Must | `docs/parts/stories-1-9.md` |
+| FR-7 | See billers and the input fields each requires | Must | `docs/parts/stories-1-9.md` |
+| FR-8 | Bill inquiry with amount, fee and total | Must | `docs/parts/stories-1-9.md` |
+| FR-9 | Pay a bill from the wallet | Must | `docs/parts/stories-1-9.md` |
+| FR-10 | Repeated request with the same idempotency key | Must | `docs/parts/stories-10-18.md` |
+| FR-11 | Payment follows the life cycle of section 2.5 | Must | `docs/parts/stories-10-18.md` |
+| FR-12 | Funds held before the biller is called, released on failure | Must | `docs/parts/stories-10-18.md` |
+| FR-13 | Timeout becomes Unknown and is re-queried | Must | `docs/parts/stories-10-18.md` |
+| FR-14 | TopUpNet callbacks, duplicates ignored | Must | `docs/parts/stories-10-18.md` |
+| FR-15 | At least 3 billers with different formats | Must | `docs/parts/stories-10-18.md` |
+| FR-16 | Fees follow section 2.6, including the promotion | Must | `docs/parts/stories-10-18.md` |
+| FR-17 | Agent pays for a customer and earns commission | Should | `docs/parts/stories-10-18.md` |
+| FR-18 | Single-payment and daily limits | Must | `docs/parts/stories-10-18.md` |
+| FR-19 | More than 5 payments in 60 seconds blocks the account | Should | `docs/parts/stories-19-28.md` |
+| FR-20 | Support searches a payment by reference | Must | `docs/parts/stories-19-28.md` |
+| FR-21 | Support blocks and unblocks an account | Should | `docs/parts/stories-19-28.md` |
+| FR-22 | SMS and push message on completion and failure | Must | `docs/parts/stories-19-28.md` |
+| FR-23 | Failed notifications retried 3 times, then undelivered | Should | `docs/parts/stories-19-28.md` |
+| FR-24 | Admin edits fee and limit values without redeploying | Should | `docs/parts/stories-19-28.md` |
+| FR-25 | Audit log of every money movement and admin action | Must | `docs/parts/stories-19-28.md` |
+| FR-26 | Daily reconciliation report from a settlement file | Should | `docs/parts/stories-19-28.md` |
+| FR-27 | Refund of a completed payment, approved by support | Could | `docs/parts/stories-19-28.md` |
+| FR-28 | Admin views daily totals | Could | `docs/parts/stories-19-28.md` |
 
-## PayLink — User Stories FR-1 to FR-9
-
-### Writing conventions
-
-- The FR identifier and priority are copied from the student brief. `Must`, `Should` and `Could` are requirement priorities, not estimates of effort.
-- Each story uses the team format: ID and priority, the "As a / I want / so that" sentence, and acceptance criteria written as Given / When / Then.
-- Amounts are in EGP with two decimals. Phone numbers and card details in the examples are fake test data.
-- Business numbers (limits, fees) come from configuration, not from code.
-- Details the brief does not define are decided in `parts/ambiguities.md` (the A-numbers below point to it).
+### Stories FR-1 to FR-9
 
 | ID | Story | Priority | Module |
 |---|---|---|---|
@@ -115,7 +154,7 @@ The following are stated in the student brief and should be treated as fixed pro
 
 ---
 
-### FR-1
+#### FR-1
 
 ```
 FR-1 | Priority: Must
@@ -142,7 +181,7 @@ And no account or wallet is created
 
 Notes: registration fields and wallet creation follow A-01, A-02 and A-05. The basic daily limit is 5,000 EGP.
 
-### FR-2
+#### FR-2
 
 ```
 FR-2 | Priority: Should
@@ -168,7 +207,7 @@ Then my level is still "Basic" and the 5,000 EGP daily limit applies
 
 Notes: the verification process follows A-04. The priority is Should, not Must.
 
-### FR-3
+#### FR-3
 
 ```
 FR-3 | Priority: Must
@@ -198,7 +237,7 @@ Then the request is refused and nothing is shown
 
 Notes: history content follows A-11 and access rules follow A-23.
 
-### FR-4
+#### FR-4
 
 ```
 FR-4 | Priority: Must
@@ -231,7 +270,7 @@ And no ledger entry is created
 
 Notes: the simulated card and the agent record follow A-06 and A-07. The brief gives no top-up maximum, so none is invented (A-08).
 
-### FR-5
+#### FR-5
 
 ```
 FR-5 | Priority: Must
@@ -263,7 +302,7 @@ Then no successful money-movement entry is created
 
 Notes: entry types and the transaction rule follow A-09 and A-10.
 
-### FR-6
+#### FR-6
 
 ```
 FR-6 | Priority: Must
@@ -296,7 +335,7 @@ Then the request is refused
 
 Notes: disabling follows A-13. The audit log story itself is FR-25.
 
-### FR-7
+#### FR-7
 
 ```
 FR-7 | Priority: Must
@@ -321,7 +360,7 @@ Then each shows its own configured fields and not a shared fixed form
 
 Notes: field definitions are stored in configuration (A-12).
 
-### FR-8
+#### FR-8
 
 ```
 FR-8 | Priority: Must
@@ -352,7 +391,7 @@ And no payment can be started from this inquiry
 
 Notes: NetCo has no live inquiry and is not covered (A-15). TopUpNet amounts are entered by the customer (A-16). Rounding follows A-17 and promotion dates follow A-18.
 
-### FR-9
+#### FR-9
 
 ```
 FR-9 | Priority: Must
@@ -379,20 +418,16 @@ And I am asked to run the inquiry again
 
 Notes: the wallet is charged the total, bill plus fee (confirmed in the brief's walkthrough). Repeated requests are FR-10, the life cycle is FR-11, holds and releases on failure are FR-12, and timeouts (Unknown) are FR-13; these are covered by the stories FR-10 to FR-13. Inquiry validity follows A-14.
 
----
+### Stories FR-10 to FR-18
 
-## Payments user stories: FR-10 to FR-18
-
-Draft for Ahmed Hassan to review and explain before teammate review. Source: PayLink Student Brief, sections 2.2-2.7 and 3.2, pages 2-9. Priorities below match the brief. Examples use EGP and exact decimal arithmetic. Proposed choices A1-A6 in `parts/payments-review.md` are not instructor-approved rules.
-
-### FR-10 | Must
+#### FR-10 | Must
 **As a** customer, **I want** a repeated payment request with the same idempotency key to return the original payment result, **so that** a slow network does not charge me twice.
 
 - **Given** a payment request already exists for my account and key, **When** I repeat the same request, **Then** I receive that payment's reference and current result, with no new payment, hold, charge or biller payment call. [Hard case 1]
 - **Given** two identical requests arrive together, **When** the key is claimed, **Then** only one request creates the payment and the other reads that same record.
 - **Given** a key is reused with different payment details, **When** it is validated, **Then** the request is rejected as a key conflict without moving money. [Proposed safeguard A4]
 
-### FR-11 | Must
+#### FR-11 | Must
 **As a** customer, **I want** my payment to follow only its allowed state transitions, **so that** its status reliably describes what happened to my money.
 
 - **Given** an Initiated payment, **When** checks pass and funds are held, **Then** it becomes FundsHeld; if checks fail or funds are insufficient, it becomes Rejected instead.
@@ -402,7 +437,7 @@ Draft for Ahmed Hassan to review and explain before teammate review. Source: Pay
 - **Given** Failed, **When** its hold has been released, **Then** it becomes Refunded.
 - **Given** Completed, Rejected or Refunded, **When** another transition is requested, **Then** it is refused and recorded without another money movement. A settlement item contradicting Failed/Refunded is flagged for support, not silently completed. [Hard case 7]
 
-### FR-12 | Must
+#### FR-12 | Must
 **As a** customer, **I want** the full payment total reserved before contacting the biller and returned after confirmed failure, **so that** my wallet cannot overspend or lose money on an unsuccessful payment.
 
 - **Given** a 350.00 bill and 2.50 fee with enough available funds, **When** payment proceeds, **Then** one atomic ledger operation moves 352.50 from available to held before the biller call; the wallet total is unchanged.
@@ -412,7 +447,7 @@ Draft for Ahmed Hassan to review and explain before teammate review. Source: Pay
 - **Given** a payment is Unknown, **When** its timer fires, **Then** its funds remain held; a timeout alone never authorizes release.
 - **Given** the same release is retried after a crash, **When** its unique release operation is found, **Then** the existing release is returned with no second credit.
 
-### FR-13 | Must
+#### FR-13 | Must
 **As a** customer, **I want** an uncertain payment checked again before money is returned, **so that** a slow biller does not cause a double payment or an incorrect refund.
 
 - **Given** a live biller has not returned a definitive result within 10 seconds, **When** the timeout expires, **Then** SentToBiller becomes Unknown, funds stay held, and I see a processing message. A response taking 12 seconds therefore passes through Unknown. [Hard case 2]
@@ -420,7 +455,7 @@ Draft for Ahmed Hassan to review and explain before teammate review. Source: Pay
 - **Given** a re-query confirms or refuses, **When** that evidence is applied, **Then** the payment follows Unknown -> Completed or Unknown -> Failed -> Refunded exactly once, and remaining retries stop.
 - **Given** all three re-queries remain inconclusive, **When** the last finishes, **Then** the payment stays Unknown with its hold and awaits reconciliation, with no automatic refund.
 
-### FR-14 | Must
+#### FR-14 | Must
 **As a** customer using TopUpNet, **I want** its asynchronous callback to update my payment once, **so that** delayed or duplicate callbacks do not duplicate charges.
 
 - **Given** TopUpNet initially accepts the request without a final outcome, **When** it is recorded, **Then** the payment remains SentToBiller awaiting its callback; if no final answer arrives by 10 seconds it becomes Unknown with funds still held. There is no extra Pending state.
@@ -429,7 +464,7 @@ Draft for Ahmed Hassan to review and explain before teammate review. Source: Pay
 - **Given** a valid failure callback for SentToBiller or Unknown, **When** it is processed, **Then** the payment becomes Failed and its hold is released before Refunded.
 - **Given** a callback cannot be matched to the original biller/reference, or contradicts a final result, **When** it arrives, **Then** no money or final state is changed and the event is recorded for investigation. [Callback verification contract: A5]
 
-### FR-15 | Must
+#### FR-15 | Must
 **As a** customer, **I want** electricity, water and mobile payments through one payment flow, **so that** I can use different providers without learning their protocols.
 
 - **Given** ElectroCo, AquaCo and TopUpNet are configured, **When** I select one, **Then** an adapter translates between the shared payment interface and ElectroCo REST/JSON, AquaCo SOAP-style XML/HTTP, or TopUpNet REST/JSON with callbacks.
@@ -438,7 +473,7 @@ Draft for Ahmed Hassan to review and explain before teammate review. Source: Pay
 - **Given** a new biller is added, **When** its adapter and configuration are registered, **Then** existing payment, wallet and fee modules do not need changes and their regression tests still pass. [Hard case 8]
 - **Given** NetCo is not implemented, **When** the minimum scope is reviewed, **Then** the three mandatory billers are supported and NetCo batch is explicitly optional, not claimed as delivered.
 
-### FR-16 | Must
+#### FR-16 | Must
 **As a** customer, **I want** the configured fee and total shown before I pay, **so that** I know exactly what will leave my wallet.
 
 - **Given** an electricity or water payment outside a promotion, **When** its quote is calculated, **Then** its fee is 2.50; a 350.00 bill totals 352.50.
@@ -448,7 +483,7 @@ Draft for Ahmed Hassan to review and explain before teammate review. Source: Pay
 - **Given** a quote is accepted, **When** the hold is placed, **Then** the held total equals the accepted amount plus its fee; a changed quote requires renewed confirmation rather than silently charging more. [Proposed safeguard]
 - **Given** any calculation or stored monetary value, **When** it is processed, **Then** exact decimal arithmetic is used, never floating point. Rounding of fractional piasters awaits A2.
 
-### FR-17 | Should
+#### FR-17 | Should
 **As an** agent, **I want** to pay a bill for a customer and earn the configured commission, **so that** I can provide the payment service and receive my share of its fee.
 
 - **Given** an agent-assisted payment with a 2.50 service fee, **When** the payment becomes Completed, **Then** a commission of 1.00 (40% of 2.50) is credited once to the agent wallet with ledger and audit entries.
@@ -457,7 +492,7 @@ Draft for Ahmed Hassan to review and explain before teammate review. Source: Pay
 - **Given** a promotion reduces the fee to 0.00, **When** payment completes, **Then** the commission is 0.00.
 - **Given** agent-assisted payment uses the customer wallet in this draft, **When** it is attempted, **Then** the customer is identified and the same limits, checks and hold rules apply. Who authorizes that debit and which wallet funds agent payments remain open in A6.
 
-### FR-18 | Must
+#### FR-18 | Must
 **As a** customer, **I want** payments outside my single-payment or daily limits rejected with a clear reason, **so that** I understand why a payment cannot proceed.
 
 - **Given** the configured single-payment range is 5.00 to 10,000.00 inclusive, **When** a limit-counted amount is below 5.00 or above 10,000.00, **Then** it is Rejected with the applicable limit reason before a biller call or hold.
@@ -466,7 +501,7 @@ Draft for Ahmed Hassan to review and explain before teammate review. Source: Pay
 - **Given** simultaneous requests would together exceed the remaining daily allowance, **When** allowance and wallet reservations are made, **Then** the atomic check prevents the excess request from proceeding.
 - **Given** a basic account has 4,900.00 counted today, **When** it requests another 100.00, **Then** it passes the daily check; a request for 100.01 fails under the provisional principal-only interpretation A1. It must still pass fee-inclusive wallet-funds checks.
 
-### Hard-case coverage and ownership
+#### Hard-case coverage and ownership
 
 | Brief 2.7 case | Coverage in this part | Related teammate work |
 |---|---|---|
@@ -481,11 +516,9 @@ Draft for Ahmed Hassan to review and explain before teammate review. Source: Pay
 
 These are acceptance criteria and design obligations, not claims that automated tests or backend features already exist.
 
----
+### Stories FR-19 to FR-28
 
-## User Stories FR-19 to FR-28
-
-### FR-19: Velocity block
+#### FR-19: Velocity block
 
 **Priority:** Should
 
@@ -501,7 +534,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 ---
 
-### FR-20: Support searches a payment
+#### FR-20: Support searches a payment
 
 **Priority:** Must
 
@@ -517,7 +550,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 ---
 
-### FR-21: Support blocks and unblocks an account
+#### FR-21: Support blocks and unblocks an account
 
 **Priority:** Should
 
@@ -533,7 +566,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 ---
 
-### FR-22: SMS and push on completion and failure
+#### FR-22: SMS and push on completion and failure
 
 **Priority:** Must
 
@@ -549,7 +582,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 ---
 
-### FR-23: Failed notifications are retried
+#### FR-23: Failed notifications are retried
 
 **Priority:** Should
 
@@ -565,7 +598,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 ---
 
-### FR-24: Admin edits fees and limits without redeploying
+#### FR-24: Admin edits fees and limits without redeploying
 
 **Priority:** Should
 
@@ -581,7 +614,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 ---
 
-### FR-25: Audit log
+#### FR-25: Audit log
 
 **Priority:** Must
 
@@ -597,7 +630,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 ---
 
-### FR-26: Daily reconciliation report
+#### FR-26: Daily reconciliation report
 
 **Priority:** Should
 
@@ -613,7 +646,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 ---
 
-### FR-27: Refund of a completed payment
+#### FR-27: Refund of a completed payment
 
 **Priority:** Could
 
@@ -629,7 +662,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 ---
 
-### FR-28: Daily totals for admin
+#### FR-28: Daily totals for admin
 
 **Priority:** Could
 
@@ -643,9 +676,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 **Notes:** All amounts are exact decimals in EGP.
 
----
-
-## Non-Functional Requirements
+## Part C: Non-functional requirements
 
 Owner: Ahmed (quality and DevOps lead)
 
@@ -667,9 +698,7 @@ Each requirement has a number, a way to measure it, and the test or report that 
 - Phase 1 only states the requirements and how each will be measured. The numbers are measured in Phase 2.
 - NFR-1 to NFR-6 are the six minimum items. NFR-7 and NFR-8 are extra.
 
----
-
-## PayLink — Ambiguities, Questions & Decisions
+## Part D: Ambiguities, questions and decisions
 
 ### 1. Purpose
 
@@ -729,19 +758,26 @@ The following are already specified in the brief:
 | A-21 | Payment status | What message does the customer see for Completed, Failed and Unknown? | A: one generic message. B: one clear message per state. | **B.** Completed shows the payment reference; Failed shows the reason and says the money is returned; Unknown says the payment is still being processed and never implies success or failure. | FR-9, FR-22 |
 | A-22 | Daily limit | What does the daily limit count, and what is a day? | A: bill amount only. B: bill amount plus fee. | **A.** The bill amount without the fee, counting payments in FundsHeld, SentToBiller, Unknown and Completed and ignoring Rejected, Failed and Refunded. A day is the calendar day in Africa/Cairo time. The same rule is used in FR-18. | FR-18 |
 | A-23 | Permissions | Who may see which data? | A: everyone sees all. B: role-based access. | **B.** A customer sees only their own wallet and history; support can search payments and block or unblock accounts; admin manages the catalog, fees and limits; an agent can record top-ups and pay for customers. | All |
-| A-24 | FR-27 | `Completed` is a final state in section 2.5, and `Refunded` can only come from `Failed`. A refund of a completed payment does not fit the life cycle. || The payment stays `Completed`. The refund is a separate request (pending, approved, declined). Approval adds one REFUND ledger entry. No new payment transition is added. ||
-| A-25 | FR-27 | It is not stated how much is refunded, whether the fee comes back, whether an agent's commission is reversed, or who pays the refund. || The customer gets the exact total paid (amount plus fee) in the wallet that was charged. The PayLink system wallet pays it. The commission is not reversed. ||
-| A-26 | FR-19 | "More than 5 payments in 60 seconds": it is not stated which payments count or which one starts the block. || Every payment the account starts counts, in a rolling 60-second window. The 6th is `Rejected` and starts the 10-minute block. ||
-| A-27 | FR-19 | The rule says "one account", but an agent can legitimately pay for many customers in one minute. || The same rule applies to every account, including agents, until the instructor answers. ||
-| A-28 | FR-19, FR-21 | It is not stated what a block stops, what happens to payments in progress, or whether support can lift a velocity block. || A block only rejects new payments. Payments in progress finish normally and failed-payment money still returns. A support unblock also clears a velocity block. A reason is required when support blocks. ||
-| A-29 | FR-20 | "Reference" and "full history" are not defined. || The reference is the unique payment reference sent to the biller. Full history is every state change with its time plus the linked ledger entries, so state changes must be stored. ||
-| A-30 | FR-22, FR-23 | The channels do not match. FR-22 sends SMS and push, the brief's retry rule says "SMS or email", and no FR sends email. The retry delay is not given. || The retry rule covers every channel. It means 1 first attempt plus 3 retries. The delay is a configuration value. Only `Completed` and `Failed` send an SMS and a push message. ||
-| A-31 | FR-24 | "Fee and limit values" is not defined, and it is not stated what happens if a fee changes between a customer's inquiry and the payment. || Editable: limits, fees and tiers, promotion, commission percentage, velocity numbers. Not editable: rounding, biller timeout and retry rules. If the fee changes after the inquiry, the customer runs the inquiry again (same as a changed bill in A-14). ||
-| A-32 | FR-25 | "Money movement" and "admin action" are not defined, and the relation to the ledger is not stated. || Every ledger entry type counts, plus support actions (block, unblock, refund approval). The audit record is saved in the same transaction as its ledger entry. Automatic events use `SYSTEM` as the actor. ||
-| A-33 | FR-26 | The settlement file has no format, no list of billers that send one, and no day cut-off. || Each line holds the payment reference, amount and result. `Unknown` payments become `Completed` if listed and `Failed` if not. Every other difference is flagged and moves no money. A missing file is reported as "not received". ||
+| A-24 | FR-27 | `Completed` is a final state in section 2.5, and `Refunded` can only come from `Failed`. A refund of a completed payment does not fit the life cycle. | — | The payment stays `Completed`. The refund is a separate request (pending, approved, declined). Approval adds one REFUND ledger entry. No new payment transition is added. | FR-27 |
+| A-25 | FR-27 | It is not stated how much is refunded, whether the fee comes back, whether an agent's commission is reversed, or who pays the refund. | — | The customer gets the exact total paid (amount plus fee) in the wallet that was charged. The PayLink system wallet pays it. The commission is not reversed. | FR-27 |
+| A-26 | FR-19 | "More than 5 payments in 60 seconds": it is not stated which payments count or which one starts the block. | — | Every payment the account starts counts, in a rolling 60-second window. The 6th is `Rejected` and starts the 10-minute block. | FR-19 |
+| A-27 | FR-19 | The rule says "one account", but an agent can legitimately pay for many customers in one minute. | — | The same rule applies to every account, including agents, until the instructor answers. | FR-19 |
+| A-28 | FR-19, FR-21 | It is not stated what a block stops, what happens to payments in progress, or whether support can lift a velocity block. | — | A block only rejects new payments. Payments in progress finish normally and failed-payment money still returns. A support unblock also clears a velocity block. A reason is required when support blocks. | FR-19, FR-21 |
+| A-29 | FR-20 | "Reference" and "full history" are not defined. | — | The reference is the unique payment reference sent to the biller. Full history is every state change with its time plus the linked ledger entries, so state changes must be stored. | FR-20 |
+| A-30 | FR-22, FR-23 | The channels do not match. FR-22 sends SMS and push, the brief's retry rule says "SMS or email", and no FR sends email. The retry delay is not given. | — | The retry rule covers every channel. It means 1 first attempt plus 3 retries. The delay is a configuration value. Only `Completed` and `Failed` send an SMS and a push message. | FR-22, FR-23 |
+| A-31 | FR-24 | "Fee and limit values" is not defined, and it is not stated what happens if a fee changes between a customer's inquiry and the payment. | — | Editable: limits, fees and tiers, promotion, commission percentage, velocity numbers. Not editable: rounding, biller timeout and retry rules. If the fee changes after the inquiry, the customer runs the inquiry again (same as a changed bill in A-14). | FR-24 |
+| A-32 | FR-25 | "Money movement" and "admin action" are not defined, and the relation to the ledger is not stated. | — | Every ledger entry type counts, plus support actions (block, unblock, refund approval). The audit record is saved in the same transaction as its ledger entry. Automatic events use `SYSTEM` as the actor. | FR-25 |
+| A-33 | FR-26 | The settlement file has no format, no list of billers that send one, and no day cut-off. | — | Each line holds the payment reference, amount and result. `Unknown` payments become `Completed` if listed and `Failed` if not. Every other difference is flagged and moves no money. A missing file is reported as "not received". | FR-26 |
+| A-34 | Daily limit (payments review A1) | Do the single and daily limits include the fee, what is a day, and which payment states use the daily allowance? | — | **Proposed, same as A-22.** Limits count the bill amount without the fee, a day is the calendar day in Africa/Cairo time, and payments in FundsHeld, SentToBiller, Unknown and Completed use the allowance. Rejected, Failed and Refunded do not. The allowance is reserved in the same step that holds the funds, so two requests at the same moment cannot pass the limit together. | FR-12, FR-18 |
+| A-35 | Rounding and promotion dates (payments review A2) | How are fractions of a piaster rounded, and is the promotion end date included? | — | **Proposed.** Two decimal places, half-up, rounded once for each fee and each commission (see A-17). The payments review suggested a half-open promotion period, but A-18 says the start and end dates are both included, in Africa/Cairo time. The team follows A-18, and the boundary tests must match it. | FR-16 |
+| A-36 | Retry timing and TopUpNet (payments review A3) | From when do the retry delays of 1, 5 and 15 minutes count, and what deadline does TopUpNet have, since it answers after minutes? | — | **Proposed.** The status queries run 1, 5 and 15 minutes after the payment enters Unknown (not added together). A TopUpNet payment that is only accepted stays SentToBiller until the 10-second timeout, then becomes Unknown. The callback can resolve either state. Ask the TA whether TopUpNet has a different deadline. | FR-13, FR-14 |
+| A-37 | Idempotency keys (payments review A4) | What is the scope and lifetime of an idempotency key, and what happens if the same key is sent with a different request? | — | **Proposed.** A key belongs to one customer. A fingerprint of the request is stored, and a repeated key with a different request is rejected. How long keys are kept must be agreed. The mock billers need stable payment references and a status inquiry. | FR-10, FR-13 |
+| A-38 | Callbacks and settlement files (payments review A5) | How is a callback checked, and is one settlement file enough to decide that a payment was not received? | — | **Proposed.** The callback is verified and its payment reference matched before any result is applied. The signing method is decided in the mock contract. A payment missing from one settlement file is not refunded on that evidence alone: reconciliation must show non-payment for the closed settlement window (see A-33). | FR-14, FR-26 |
+| A-39 | Agent payments and refunds (payments review A6) | Which wallet pays when an agent pays for a customer, and how does a refund of a Completed payment fit the life cycle? | — | **Proposed.** An agent payment uses the identified customer's wallet after an authorization step that the team still has to define, and the instructor is asked which wallet pays. A refund of a Completed payment stays a separate request (A-24). Completed to Refunded is never added to the payment life cycle. | FR-17, FR-27 |
+
 ### 4. Decision log
 
-Decisions A-01 to A-23 above are the working decisions of the requirements pack. Those marked "team assumption" or listed in section 5 are waiting for confirmation from the instructor or the team.
+Decisions A-01 to A-33 above are the working decisions of the requirements pack, and A-34 to A-39 are proposals from the payments stories (FR-10 to FR-18). The questions A1 to A6 of `payments-review.md` are A-34 to A-39. Those marked "team assumption" or listed in section 5 are waiting for confirmation from the instructor or the team.
 
 | Decision | Final decision | Decided by | Date | Status |
 |---|---|---|---|---|
@@ -761,7 +797,3 @@ A decision changes from Proposed to Confirmed when a second team member approves
 5. **Refund model (FR-27):** `Completed` is final and FR-11 allows no other transitions. Is it acceptable to keep a refunded payment as `Completed` and track the refund as a separate request?
 6. **Refund amount (FR-27):** Should a refund of a completed payment return the service fee, and should an agent's commission be reversed?
 7. **Notification retries (FR-22, FR-23):** Should the 3 retries cover push and email as well as SMS, and how long should the delay between retries be?
-
----
-
-
