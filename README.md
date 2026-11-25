@@ -33,7 +33,8 @@ src/main/java/com/paylink/      application code
 src/main/resources/db/migration database migrations (Flyway)
 src/test/java/                  tests
 config/checkstyle.xml           lint rules
-docs/requirements.md            requirements pack
+docs/requirements.md            requirements pack (Markdown)
+docs/requirements.pdf           requirements pack (PDF)
 docs/design/                    PlantUML or Mermaid source files
 docs/prompt-log.md              AI prompt log
 .github/workflows/ci.yml        CI pipeline
