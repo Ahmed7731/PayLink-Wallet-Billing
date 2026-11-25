@@ -1,7 +1,5 @@
 # Payments user stories: FR-10 to FR-18
 
-Draft for Ahmed Hassan to review and explain before teammate review. Source: PayLink Student Brief, sections 2.2-2.7 and 3.2, pages 2-9. Priorities below match the brief. Examples use EGP and exact decimal arithmetic. Proposed choices A1-A6 in `payments-review.md` are not instructor-approved rules.
-
 ## FR-10 | Must
 **As a** customer, **I want** a repeated payment request with the same idempotency key to return the original payment result, **so that** a slow network does not charge me twice.
 
