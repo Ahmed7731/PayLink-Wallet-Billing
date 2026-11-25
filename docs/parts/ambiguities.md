@@ -85,12 +85,8 @@ A decision changes from Proposed to Confirmed when a second team member approves
 
 1. Are there limits for wallet top-ups, and do top-ups count towards the daily limit? (A-08)
 2. Does the daily limit count the service fee? (A-22)
-3. Which input field does AquaCo require? We assume "water account number". (A-12)
-4. How long should an inquiry stay valid? We assume 10 minutes. (A-14)
-5. Is a token-based login with the four roles acceptable? (A-03)
-6. How should NetCo be represented to customers, given it has no live inquiry? (A-15)
-7. **Refund model (FR-27):** `Completed` is final and FR-11 allows no other transitions. Is it acceptable to keep a refunded payment as `Completed` and track the refund as a separate request?
-8. **Refund amount (FR-27):** Should a refund of a completed payment return the service fee, and should an agent's commission be reversed?
-9. **Agent payments (FR-17, FR-19):** Which wallet is charged when an agent pays for a customer, and does the velocity rule apply to agent accounts?
-10. **Notification retries (FR-22, FR-23):** Should the 3 retries cover push and email as well as SMS, and how long should the delay between retries be?
-11. **Priorities (FR-19, FR-21, FR-26):** These are "Should", but section 2.2 step 4 and FR-13 (with section 2.5) depend on them. Should they be "Must"?
+3. How long should an inquiry stay valid? We assume 10 minutes. (A-14)
+4. Is a token-based login with the four roles acceptable? (A-03)
+5. **Refund model (FR-27):** `Completed` is final and FR-11 allows no other transitions. Is it acceptable to keep a refunded payment as `Completed` and track the refund as a separate request?
+6. **Refund amount (FR-27):** Should a refund of a completed payment return the service fee, and should an agent's commission be reversed?
+7. **Notification retries (FR-22, FR-23):** Should the 3 retries cover push and email as well as SMS, and how long should the delay between retries be?
