@@ -1,13 +1,5 @@
 # PayLink — User Stories FR-1 to FR-9
 
-## Writing conventions
-
-- The FR identifier and priority are copied from the student brief. `Must`, `Should` and `Could` are requirement priorities, not estimates of effort.
-- Each story uses the team format: ID and priority, the "As a / I want / so that" sentence, and acceptance criteria written as Given / When / Then.
-- Amounts are in EGP with two decimals. Phone numbers and card details in the examples are fake test data.
-- Business numbers (limits, fees) come from configuration, not from code.
-- Details the brief does not define are decided in `ambiguities.md` (the A-numbers below point to it).
-
 | ID | Story | Priority | Module |
 |---|---|---|---|
 | FR-1 | Register with a basic verification level | Must | Accounts and Wallet |
