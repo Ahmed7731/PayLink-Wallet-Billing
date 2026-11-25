@@ -1,17 +1,31 @@
 # Prompt Log
 
-Rules: at least 5 entries in Phase 1, including 2 where the first AI answer was wrong and the prompt was improved. Be honest. Full prompts for each entry are listed below the table.
-
-| Date | Author | Stage | Tool and model | Prompt | Summary of answer | Verdict (accepted, fixed, rejected) and why |
-|------|--------|-------|----------------|--------|-------------------|---------------------------------------------|
+| Date | Author | Stage | Tool and model | Prompt / request | Summary of answer | Verdict (accepted, fixed, rejected) and why |
+|------|--------|-------|----------------|------------------|-------------------|---------------------------------------------|
 | 2026-11-21 | Ahmed Mansour | DevOps foundation | Claude (Sonnet 5.5) | See Prompt 1 below: structured request for a Spring Boot repo foundation with Docker, compose and CI files. | A zip with a Spring Boot app, Dockerfile, docker-compose.yml, CI workflow, README and upload steps. | Fixed: the AI warned that the .github folder might not upload, but did not say that .gitignore, .dockerignore and .env.example would also be skipped because they are hidden files. I found them missing in the repo and created them manually with Add file > Create new file. |
 | 2026-11-21 | Ahmed Mansour | DevOps foundation | Claude (Sonnet 5.5) | See Prompt 2 below: improved prompt that lists the hidden dot-files. | A file list marked upload or create manually, full file contents. | Accepted: the answer now marks every dot-file as create manually. |
 | 2026-11-24 | Ahmed Mansour | Design and requirements | Claude (Sonnet 5.5) | See Prompt 3 below: first structured request for the class diagram, ER diagram, payment state diagram and non-functional requirements. | Four files: class.puml, er.puml, state-payment.puml and nfr.md. The state diagram matched the 9 transitions in section 2.5 of the brief. | Fixed: the first class diagram drew all 8 module packages side by side and was far too wide to read on a PDF page. It was found by rendering the file with PlantUML, and the AI rebuilt it as a taller, more compact diagram. |
 | 2026-11-24 | Ahmed Mansour | Design | Claude (Sonnet 5.5) | See Prompt 4 below: improved prompt that requires a readable page, defined types and the same attributes as the ER diagram. | A list of differences between the class diagram and the ER diagram, and corrected files. | Fixed: the compact class diagram had dropped more than 30 attributes that exist as ER columns, used different names in two places (actor/entity against actor_type/entity_type, key/value against setting_key/setting_value), and used two classes that were never defined (Quote and FraudResult). The classes now match the ER columns and both classes are defined. |
 | 2026-11-24 | Ahmed Mansour | Design | Claude (Sonnet 5.5) | See Prompt 5 below: review of the ER diagram for data integrity and requirement coverage. | A list of integrity problems with the exact fix for each. | Fixed: five one-to-one links had no unique constraint (wallet, hold, commission, fee_rule, idempotency_record), the idempotency key was not unique per account, the Account to Wallet relationship pointed the wrong way (system wallets have no account), and FR-4 top-up source (card or agent cash) was not stored. I checked each one against the brief and added the unique markers, the corrected relationship and the top_up_source column. |
 | 2026-11-24 | Ahmed Mansour | Requirements | Claude (Sonnet 5.5) | See Prompt 6 below: review of the non-functional requirements for vague wording and measurability. | A list of vague items with fixes and a corrected nfr.md. | Fixed: NFR-5 said "matching audit_log row" without saying what a match is, so I defined it as entity_type equal to the table name and entity_id equal to the row id. Accepted: the other 7 requirements each have a number, a way to measure it and an expected result, and the table renders with the same number of columns in every row. |
-
+| 2026-11-23 | Mahmoud Sultan | Requirements | ChatGPT (GPT-6) | See Prompt 1 below: initial and improved prompts for (a) the problem summary and stakeholders and (b) the user stories FR-1 to FR-9. | (a) A problem summary, scope, stakeholder table and confirmed business facts. (b) Nine user stories with Given/When/Then criteria. | Fixed: both initial prompts were too broad. (a) gave no traceability to the brief, so the improved prompt asked for source-only facts and regulators are now listed as indirect stakeholders. (b) did not protect the priorities or stop invented rules, so the improved prompt kept the exact FR IDs and priorities; I checked that FR-2 is Should and the rest are Must. |
+| 2026-11-24 | Mahmoud Sultan | Requirements | ChatGPT (GPT-6) | See Prompt 2 below: asked Claude to explain the brief, to write my four files, and to review them before upload. | An explanation of the brief, a first draft of my files, and a review that found a table broken by blank lines, decisions still pending, and stories too general to test. | Fixed: the first draft added rules the brief does not state (a 10,000 EGP top-up maximum, a fixed 10-minute inquiry validity). I removed the maximum and kept the 10 minutes as a labelled assumption. I checked the numbers against the brief myself. |
+| 2026-11-24 |  Mark Emad | Requirements (FR-19 to FR-24) | Gemini (3.8 Flash) | See Prompt 1 below: initial request for FR-19 to FR-24 user stories. | The AI refused to generate the user stories because it could not locate the file containing FR-19 to FR-24 in its workspace context. | **Rejected:** The AI did not read the attached brief properly because the file path constraint pointed to a repo path instead of the uploaded PDF. | 
+| 2026-11-24 | Mark Emad | Requirements (FR-19 to FR-24) | Gemini (3.8 Flash) | See Prompt 2 below: follow-up after the AI could not access the requirements. | The AI still refused to write the stories, stating it could not reach the requirements document and would not invent requirements. | **Rejected:** Needed an explicit constraint instructing the AI not to look for repo paths and instead use only the uploaded brief PDF. | 
+| 2026-11-24 | Mark Emad | Requirements (FR-19 to FR-24) | Gemini (3.8 Flash) | See Prompt 3 below: revised source restrictions for FR-19 to FR-24. | Generated `user stories 19-24.md` with Given/When/Then acceptance criteria for FR-19 through FR-24, but included Module and Design Pattern labels inside each story. | **Fixed:** The draft covered the rules accurately, but included Module and Design Pattern tags that did not belong in the user story format. | 
+| 2026-11-24 | Mark Emad | Requirements Review (FR-19 to FR-24) | Gemini (3.8 Flash) | See Prompt 4 below: strict review of the user stories. | Removed all Module and Design Pattern references from `user stories 19-24.md` and listed the specific edge-case fixes (velocity window clarity, audit log immutability, and retry counts). | **Accepted:** Clean, beginner-friendly stories matching team conventions and Section 2.6 rules without leaking design patterns. | 
+| 2026-11-24 | Mark Emad | Requirements (FR-25 to FR-28) | Gemini (3.8 Flash) | See Prompt 5 below: request for FR-25 to FR-28 user stories. | Generated `user stories 25-28.md` covering immutable audit logs (FR-25), daily settlement reconciliation (FR-26), customer-requested/support-approved refunds (FR-27), and admin daily totals (FR-28) with exact decimals. | **Accepted:** Accurately captured ledger-derived totals, Unknown-state reconciliation rules, and audit logging without design pattern labels. | 
+| 2026-11-24 | Mark Emad | Use Cases (UC-01 to UC-28) | Gemini (3.8 Flash) | See Prompt 6 below: initial request for use cases UC-01 to UC-28. | Generated an initial use-case draft, but referenced wrong/unintended background files instead of strictly aligning with the three team story files (`1-9`, `10-18`, `19-28`) and the brief. | **Rejected:** Used wrong source context; re-prompted to explicitly restrict inputs to `stories-1-9.md`, `stories-10-18.md`, `stories 19-28.md`, and the brief. | 
+| 2026-11-24 | Mark Emad | Use Cases (UC-01 to UC-28) | Gemini (3.8 Flash) | See Prompt 7 below: revised use-case request with source constraints. | Generated `use cases 1-28.md` mapping all 28 functional requirements into structured use cases grouped by module. | **Fixed:** All 28 use cases were present, but needed a strict review for step ordering, module naming consistency, and hard-case coverage. | 
+| 2026-11-24 | Mark Emad | Use Cases Review (UC-01 to UC-28) | Gemini (3.8 Flash) | See Prompt 8 below: strict review and correction of the use cases. | Identified and fixed 4 issues: aligned UC-09/UC-12 step ordering with Section 2.2 & 2.5, clarified ledger hold/release mechanics, standardized all 8 module names to Section 3.1, and added missing hard cases (NetCo batch, notification retries, post-completion refund vs. Failed refund). | **Accepted:** Verified every state transition (`Initiated` -> `FundsHeld` -> `SentToBiller` -> `Completed`/`Failed`/`Unknown` -> `Refunded`) and exact decimal rule against the brief. | 
+| 2026-11-24 | Mark Emad | Design (Use Case Diagram) | Gemini (3.8 Flash) | See Prompt 9 below: initial use-case diagram request. | Generated a `left to right direction` PlantUML diagram with all 28 use cases, actors, and `<<include>>`/`<<extend>>` arrows. | **Rejected:** When rendered, the diagram was far too wide to fit on a PDF page, with tangled diagonal arrows and scattered actors. | 
+| 2026-11-24 | Mark Emad | Design (Use Case Diagram) | Gemini (3.8 Flash) | See Prompt 10 below: revised portrait-layout diagram request. | Generated a portrait-oriented (`top to bottom direction`) PlantUML diagram modeled on the RMO reference layout: external system actors at the top, a 2×4 grid of the 8 modules in the center, color-coded human actors at the bottom, orthogonal (`linetype ortho`) arrows, and a legend. | **Accepted:** Renders cleanly onto a single portrait PDF page with readable grouping, clear actor color-coding, and zero design-pattern clutter. | 
+| 2026-11-22 | Ahmed Hassan | Requirements | Instinct (Private Beta) | See Prompt 1 below: request summary for FR-10 to FR-18 user stories. | Nine stories covering deduplication, allowed states, holds, timeouts, callbacks, adapters, fees, commission and limits. Unspecified fee/limit, rounding and retry details are labelled proposed decisions rather than official rules. | Fixed: self-review checked the draft against sections 2.5 and 3.2, preserving Unknown funds and the original Must/Should priorities; unspecified details remain labelled proposed decisions. |
+| 2026-11-22 | Ahmed Hassan | Design | Instinct (Private Beta) | See Prompt 2 below: request summary for the pay-bill and failed-payment-refund sequence diagrams. | PlantUML sources show inquiry/quote, atomic hold, success/refusal/Unknown, delayed callback deduplication and a once-only ledger release before Refunded. Study notes explain the money example and questions for the TA. | Fixed: self-review kept Completed terminal, separated optional FR-27, and clarified that notification failure cannot undo a committed financial outcome. |
+| 2026-11-22 | Ahmed Hassan | Review preparation | Instinct (Private Beta) | See Prompt 3 below: actual follow-up request to complete the remaining items. | Prepared the documentation branch for teammate review, checked the log against the real drafting history, and kept unresolved decisions and personal review status visible. | Accepted: the follow-up was used to prepare the documentation branch and reconcile the log with the drafting history. This does not claim that Ahmed studied or approved the technical choices. |
 ## Full prompts
+
+### Ahmed Mansour
 
 ### Prompt 1
 
@@ -104,3 +118,130 @@ Constraints:
 - Check that every row of the table has the same number of columns so it renders on GitHub.
 
 Output: a list of vague or unmeasurable items with the fix for each, then the corrected nfr.md.
+
+
+### Mahmoud Sultan
+
+### Prompt 1
+
+(a) Problem summary and stakeholders
+
+Initial prompt:
+
+Summarize PayLink and list its stakeholders.
+
+Improved prompt:
+
+Role: Act as a requirements analyst.
+
+Context: Use only the PayLink Student Brief. Write a concise but complete problem summary.
+
+Constraints:
+- Separate direct users from indirect stakeholders; identify each stakeholder's responsibility and interaction.
+- Preserve the named billers and their protocols.
+- Label anything not explicitly defined as an open question.
+- Do not invent production integrations or unspecified workflows.
+
+Output: Structured Markdown.
+
+(b) User stories FR-1 to FR-9
+
+Initial prompt:
+
+Write user stories for the first nine PayLink requirements.
+
+Improved prompt:
+
+Role: Act as a senior business analyst.
+
+Context: Convert only FR-1 through FR-9 in the PayLink Student Brief into user stories.
+
+Constraints:
+- Preserve each exact FR ID and priority.
+- For every story provide testable Given/When/Then acceptance criteria.
+- Do not add unsupported business rules.
+- Add notes for dependencies and move unspecified details to a separate ambiguity register.
+
+### Prompt 2
+
+The messages I sent to Claude, in order (the first and the last two are translated from Arabic):
+
+Question 1 (with the brief PDF attached):
+
+I have this assignment in my software course and I want you to explain everything to me in detail. My team and I split the tasks and mine is Teammate 1. I want you to do it with the greatest accuracy and meet the requirements exactly, so that I get the full mark and nobody can fault my work, and it should be premium work.
+
+Question 2 (with a screenshot of our team split attached): I asked Claude to write my four Teammate 1 files (summary, stakeholders, user stories FR-1 to FR-9, ambiguities). This is a summary, not the exact wording.
+
+Question 3 (with my own four files attached):
+
+Is everything fine, should I upload?
+
+Question 4:
+
+Then fix all of this and give me the final version.
+
+### Mark Emad
+
+The saved Mark entries use `...` where text was omitted. The prompts below reproduce the available wording; the missing text was not present in the source.
+
+#### Prompt 1
+
+Role: you are a system analyst helping a student write the user stories from FR-19 to FR-24. Context: Our team of 4 is building "PayLink"... Output: docs/parts/stories-19-24.md
+
+#### Prompt 2
+
+Role: You are a system analyst helping a student write the user stories from FR-19 to FR-24. Context: I'm making user stories from functional requirements; you didn't do anything because you didn't see the document... Output: docs/parts/stories-19-24.md
+
+#### Prompt 3
+
+Role: You are a system analyst helping a student write the user stories from FR-19 to FR-24. Constrains: -don't use the project files; write them from the file I am going to give you -Follow sections 2.3, 2.5, 2.6, 3.1, and 3.4... Output: .md file with a name "user stories 19-24"
+
+#### Prompt 4
+
+Role: You are a system analyst and a strict reviewer. Context: the user stories should not include Module and Pattern... Output: Reviewed .md file with a name "user stories 19-24" any problems in the fr should be mentioned here to me and fixed in the file
+
+#### Prompt 5
+
+Role: You are a system analyst helping a student write the user stories from FR-19 to FR-24. Context: you are working on user stories from 25-28. Constrains: -don't put the model or design pattern in the file... Output: .md file with a name "user stories 25-28"
+
+#### Prompt 6
+
+Role: You are a system analyst helping a student make use cases from 1-28 from user stories and the requirements. Context: You are working on use cases... Output: .md file with a name "use cases 1-28"
+
+#### Prompt 7
+
+Role: You are a system analyst helping a student make use cases from 1-28 from user stories and the requirements. Constrains: -use fr 1-9 10-18 19-28 and brief... Output: .md file with a name "use cases 1-28"
+
+#### Prompt 8
+
+Role: You are a system analyst and a strict reviewer. Review the use cases and fix anything you find wrong and write what you found. Context: You are working on use cases and they need extensive review... Output: .md file with a name "use cases 1-28"
+
+#### Prompt 9
+
+Role: You are a system analyst you are helping a student make a use case diagram. Context: You are working on use cases... Constrains: -use the use cases -use plantuml. Output: .puml file named use case diagram
+
+#### Prompt 10
+
+Role: You are a system analyst you are helping a student make a use case diagram. Context: My first use case diagram was unreadable: it is too wide for a pdf and the arrows were un orderd and actors all ove the place. Constrains: -The use case diagram must fit on one portrait page when rendered (taller than wide) -use the example i gave you... Output: .puml file named use case diagram
+
+### Ahmed Hassan
+
+The source records the first two requests as summaries. The wording below preserves what was available in the log.
+
+#### Prompt 1
+
+Draft my Payments-lead part from the supplied official PayLink brief: FR-10 through FR-18, with the listed priorities and Given/When/Then criteria, including the hard cases.
+
+#### Prompt 2
+
+Prepare the pay-bill and failed-payment-refund sequence diagrams from sections 2.2 and 2.7, and include short explanations I can study.
+
+#### Prompt 3
+
+Complete my remaining items; I will study later.
+
+
+
+
+
+
