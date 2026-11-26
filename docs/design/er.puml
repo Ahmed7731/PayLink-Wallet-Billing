@@ -345,7 +345,7 @@ note right of status_query_retry
 end note
 
 note bottom of ledger_entry
-  top_up_source is CARD or AGENT_CASH, only for TOP_UP entries (FR-4).
+  top_up_source is CARD or AGENT_CASH, only for TOPUP entries (FR-4).
   entry_type values: TOPUP, HOLD, RELEASE, CHARGE, FEE_INCOME, COMMISSION, REFUND.
   refund_request holds the FR-27 request (PENDING, APPROVED, DECLINED).
   Only one PENDING or APPROVED request per payment.
