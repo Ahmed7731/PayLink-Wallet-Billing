@@ -1,10 +1,11 @@
 @startuml
 title PayLink use case diagram
-left to right direction
+top to bottom direction
 skinparam shadowing false
+skinparam linetype ortho
 skinparam packageStyle rectangle
-skinparam nodesep 12
-skinparam ranksep 40
+skinparam nodesep 16
+skinparam ranksep 28
 
 skinparam usecase {
   BackgroundColor #EBF8FF
@@ -16,10 +17,22 @@ skinparam package {
   BorderColor #2B6CB0
 }
 
-actor Customer
-actor Agent
-actor "Support Employee" as Support
-actor Admin
+skinparam actor {
+  BackgroundColor #F7FAFC
+  BorderColor #4A5568
+  FontSize 11
+}
+skinparam actorBackgroundColor<<human>> #E6FFFA
+skinparam actorBorderColor<<human>> #2C7A7B
+skinparam actorFontColor<<human>> #234E52
+skinparam actorBackgroundColor<<system>> #FFF5E1
+skinparam actorBorderColor<<system>> #B7791F
+skinparam actorFontColor<<system>> #744210
+
+actor Customer <<human>>
+actor Agent <<human>>
+actor "Support Employee" as Support <<human>>
+actor Admin <<human>>
 
 rectangle "PayLink Backend System" {
 
@@ -81,6 +94,36 @@ actor "Simulated Card Gateway" as CardGW <<system>>
 actor "Notification Provider\n(SMS, Push, Email)" as NotifGW <<system>>
 actor "System Scheduler\n(Timeout, Retry, Reconciliation)" as Scheduler <<system>>
 
+' Keep external systems above the module groups.
+Biller -[hidden]right- CardGW
+CardGW -[hidden]right- NotifGW
+NotifGW -[hidden]right- Scheduler
+Biller -[hidden]down- UC01
+CardGW -[hidden]down- UC06
+NotifGW -[hidden]down- UC08
+Scheduler -[hidden]down- UC14
+
+' Arrange the eight module packages in two columns and four rows.
+UC01 -[hidden]right- UC06
+UC08 -[hidden]right- UC14
+UC16 -[hidden]right- UC18
+UC22 -[hidden]right- UC26
+UC01 -[hidden]down- UC08
+UC08 -[hidden]down- UC16
+UC16 -[hidden]down- UC22
+UC06 -[hidden]down- UC14
+UC14 -[hidden]down- UC18
+UC18 -[hidden]down- UC26
+
+' Keep human actors below the module groups.
+UC22 -[hidden]down- Customer
+UC23 -[hidden]down- Agent
+UC26 -[hidden]down- Support
+UC28 -[hidden]down- Admin
+Customer -[hidden]right- Agent
+Agent -[hidden]right- Support
+Support -[hidden]right- Admin
+
 Customer --> UC01
 Customer --> UC02
 Customer --> UC03
@@ -137,7 +180,8 @@ UC13 ..> UC09 : <<extend>>
 UC14 ..> UC09 : <<extend>>
 UC23 ..> UC22 : <<extend>>
 
-legend right
+legend bottom
+  Human actors are shown in teal; external systems in amber.
   Payment states (brief section 2.5):
   Initiated, FundsHeld, SentToBiller, Completed,
   Failed, Unknown, Rejected, Refunded.
