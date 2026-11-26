@@ -1,7 +1,5 @@
 # Payments review notes and study guide
 
-Status: AI-assisted draft for Ahmed Hassan's review. No implementation or automated test execution is claimed. Do not mark this as understood, approved, merged or submitted until Ahmed and a different teammate have reviewed it.
-
 ## What each story means, in plain words
 
 | Story | What to be able to explain to the TA |
@@ -47,14 +45,3 @@ Ledger balances are derived from postings. A reservation/release moves value bet
 | A4 | Key scope, lifetime and different-payload reuse are not specified. The external biller's idempotency/query contract is also incomplete. | Propose customer-scoped keys, payload fingerprints and conflict rejection. Agree key retention and stable biller references. Exactly-once local money changes do not by themselves prove the remote biller processed a request once. Mock contracts need idempotent references/status inquiry. |
 | A5 | Callback authentication, event identifiers, status-query contracts and settlement-file completeness are unspecified. | Require verification and matching reference before applying outcomes. Decide signing/authentication in the mock contract. Absence from one incomplete settlement file is not enough to refund; reconciliation must establish non-payment for the relevant closed settlement window. |
 | A6 | Agent funding/authorization is not explicit. FR-27 permits approved refunds of Completed payments, while section 2.5 declares Completed final. | Agent stories provisionally use the identified customer's wallet, subject to a defined authorization flow. Ask which wallet actually pays. Keep optional Completed-payment refunds separate and ask whether to use a linked refund entity or revise the state model. Never add Completed -> Refunded to the required failed-payment diagram. |
-
-## Before this becomes a Phase 1 submission
-
-- Ahmed reads the nine stories and explains the hold/Unknown/refund example without reading this page.
-- Resolve A1-A6 with the team/TA; put agreed answers into the shared ambiguities file rather than presenting these proposals as approved.
-- Reconcile participant/entity names with the teammate's class, ER and state diagrams. Those diagrams were not present in the scaffold, so exact shared naming remains unverified.
-- A different teammate reviews the branch before any merge. No PR or merge was made by this task.
-- Merge these stories into `docs/requirements.md` and the reviewed personal log into `docs/prompt-log.md`. These part files alone are not the full requirements pack.
-- The brief requires at least five Phase 1 prompt-log entries, including two genuine wrong-first-answer improvements. This draft does not invent that history. Collect real prompt/answer revisions and Ahmed's own verdicts before submission.
-- The full team still owns the PDF report, remaining diagrams/stories/NFRs, Docker/CI checks and `phase-1` tag. None is claimed complete here.
-- The brief's official Phase 1 deadline is Wednesday 25 November 2026. Repository issue weekday/date combinations disagree with the calendar; a voice-note internal target of Tuesday 24 November is earlier, not a replacement official deadline.
