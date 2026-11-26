@@ -182,8 +182,6 @@ Then fix all of this and give me the final version.
 
 ### Mark Emad
 
-The saved Mark entries use `...` where text was omitted. The prompts below reproduce the available wording; the missing text was not present in the source.
-
 #### Prompt 1
 You have the files 
 Role: you are a system analyst helping a student write the user stories from FR-19 to FR-24
