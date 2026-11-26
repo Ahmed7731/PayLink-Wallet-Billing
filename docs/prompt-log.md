@@ -10,14 +10,14 @@
 | 2026-11-24 | Ahmed Mansour | Requirements | Claude (Sonnet 5.5) | See Prompt 6 below: review of the non-functional requirements for vague wording and measurability. | A list of vague items with fixes and a corrected nfr.md. | Fixed: NFR-5 said "matching audit_log row" without saying what a match is, so I defined it as entity_type equal to the table name and entity_id equal to the row id. Accepted: the other 7 requirements each have a number, a way to measure it and an expected result, and the table renders with the same number of columns in every row. |
 | 2026-11-23 | Mahmoud Sultan | Requirements | ChatGPT (GPT-6) | See Prompt 1 below: initial and improved prompts for (a) the problem summary and stakeholders and (b) the user stories FR-1 to FR-9. | (a) A problem summary, scope, stakeholder table and confirmed business facts. (b) Nine user stories with Given/When/Then criteria. | Fixed: both initial prompts were too broad. (a) gave no traceability to the brief, so the improved prompt asked for source-only facts and regulators are now listed as indirect stakeholders. (b) did not protect the priorities or stop invented rules, so the improved prompt kept the exact FR IDs and priorities; I checked that FR-2 is Should and the rest are Must. |
 | 2026-11-24 | Mahmoud Sultan | Requirements | ChatGPT (GPT-6) | See Prompt 2 below: asked Claude to explain the brief, to write my four files, and to review them before upload. | An explanation of the brief, a first draft of my files, and a review that found a table broken by blank lines, decisions still pending, and stories too general to test. | Fixed: the first draft added rules the brief does not state (a 10,000 EGP top-up maximum, a fixed 10-minute inquiry validity). I removed the maximum and kept the 10 minutes as a labelled assumption. I checked the numbers against the brief myself. |
-| 2026-11-24 |  Mark Emad | Requirements (FR-19 to FR-24) | Gemini (3.8 Flash) | See Prompt 1 below: initial request for FR-19 to FR-24 user stories. | The AI refused to generate the user stories because it could not locate the file containing FR-19 to FR-24 in its workspace context. | **Rejected:** The AI did not read the attached brief properly because the file path constraint pointed to a repo path instead of the uploaded PDF. | 
-| 2026-11-24 | Mark Emad | Requirements (FR-19 to FR-24) | Gemini (3.8 Flash) | See Prompt 2 below: follow-up after the AI could not access the requirements. | The AI still refused to write the stories, stating it could not reach the requirements document and would not invent requirements. | **Rejected:** Needed an explicit constraint instructing the AI not to look for repo paths and instead use only the uploaded brief PDF. | 
-| 2026-11-24 | Mark Emad | Requirements (FR-19 to FR-24) | Gemini (3.8 Flash) | See Prompt 3 below: revised source restrictions for FR-19 to FR-24. | Generated `user stories 19-24.md` with Given/When/Then acceptance criteria for FR-19 through FR-24, but included Module and Design Pattern labels inside each story. | **Fixed:** The draft covered the rules accurately, but included Module and Design Pattern tags that did not belong in the user story format. | 
-| 2026-11-24 | Mark Emad | Requirements Review (FR-19 to FR-24) | Gemini (3.8 Flash) | See Prompt 4 below: strict review of the user stories. | Removed all Module and Design Pattern references from `user stories 19-24.md` and listed the specific edge-case fixes (velocity window clarity, audit log immutability, and retry counts). | **Accepted:** Clean, beginner-friendly stories matching team conventions and Section 2.6 rules without leaking design patterns. | 
-| 2026-11-24 | Mark Emad | Requirements (FR-25 to FR-28) | Gemini (3.8 Flash) | See Prompt 5 below: request for FR-25 to FR-28 user stories. | Generated `user stories 25-28.md` covering immutable audit logs (FR-25), daily settlement reconciliation (FR-26), customer-requested/support-approved refunds (FR-27), and admin daily totals (FR-28) with exact decimals. | **Accepted:** Accurately captured ledger-derived totals, Unknown-state reconciliation rules, and audit logging without design pattern labels. | 
-| 2026-11-24 | Mark Emad | Use Cases (UC-01 to UC-28) | Gemini (3.8 Flash) | See Prompt 6 below: initial request for use cases UC-01 to UC-28. | Generated an initial use-case draft, but referenced wrong/unintended background files instead of strictly aligning with the three team story files (`1-9`, `10-18`, `19-28`) and the brief. | **Rejected:** Used wrong source context; re-prompted to explicitly restrict inputs to `stories-1-9.md`, `stories-10-18.md`, `stories 19-28.md`, and the brief. | 
-| 2026-11-24 | Mark Emad | Use Cases (UC-01 to UC-28) | Gemini (3.8 Flash) | See Prompt 7 below: revised use-case request with source constraints. | Generated `use cases 1-28.md` mapping all 28 functional requirements into structured use cases grouped by module. | **Fixed:** All 28 use cases were present, but needed a strict review for step ordering, module naming consistency, and hard-case coverage. | 
-| 2026-11-24 | Mark Emad | Use Cases Review (UC-01 to UC-28) | Gemini (3.8 Flash) | See Prompt 8 below: strict review and correction of the use cases. | Identified and fixed 4 issues: aligned UC-09/UC-12 step ordering with Section 2.2 & 2.5, clarified ledger hold/release mechanics, standardized all 8 module names to Section 3.1, and added missing hard cases (NetCo batch, notification retries, post-completion refund vs. Failed refund). | **Accepted:** Verified every state transition (`Initiated` -> `FundsHeld` -> `SentToBiller` -> `Completed`/`Failed`/`Unknown` -> `Refunded`) and exact decimal rule against the brief. | 
+| 2026-11-24 |  Mark Emad | Requirements (FR-19 to FR-24) | Claude (Sonnet 5.5) | See Prompt 1 below: initial request for FR-19 to FR-24 user stories. | The AI refused to generate the user stories because it could not locate the file containing FR-19 to FR-24 in its workspace context. | **Rejected:** The AI did not read the attached brief properly because the file path constraint pointed to a repo path instead of the uploaded PDF. | 
+| 2026-11-24 | Mark Emad | Requirements (FR-19 to FR-24) | Claude (Sonnet 5.5)  | See Prompt 2 below: follow-up after the AI could not access the requirements. | The AI still refused to write the stories, stating it could not reach the requirements document and would not invent requirements. | **Rejected:** Needed an explicit constraint instructing the AI not to look for repo paths and instead use only the uploaded brief PDF. | 
+| 2026-11-24 | Mark Emad | Requirements (FR-19 to FR-24) | Claude (Sonnet 5.5)  | See Prompt 3 below: revised source restrictions for FR-19 to FR-24. | Generated `user stories 19-24.md` with Given/When/Then acceptance criteria for FR-19 through FR-24, but included Module and Design Pattern labels inside each story. | **Fixed:** The draft covered the rules accurately, but included Module and Design Pattern tags that did not belong in the user story format. | 
+| 2026-11-24 | Mark Emad | Requirements Review (FR-19 to FR-24) | Claude (Sonnet 5.5)  | See Prompt 4 below: strict review of the user stories. | Removed all Module and Design Pattern references from `user stories 19-24.md` and listed the specific edge-case fixes (velocity window clarity, audit log immutability, and retry counts). | **Accepted:** Clean, beginner-friendly stories matching team conventions and Section 2.6 rules without leaking design patterns. | 
+| 2026-11-24 | Mark Emad | Requirements (FR-25 to FR-28) | Claude (Sonnet 5.5)  | See Prompt 5 below: request for FR-25 to FR-28 user stories. | Generated `user stories 25-28.md` covering immutable audit logs (FR-25), daily settlement reconciliation (FR-26), customer-requested/support-approved refunds (FR-27), and admin daily totals (FR-28) with exact decimals. | **Accepted:** Accurately captured ledger-derived totals, Unknown-state reconciliation rules, and audit logging without design pattern labels. | 
+| 2026-11-24 | Mark Emad | Use Cases (UC-01 to UC-28) | Claude (Sonnet 5.5) | See Prompt 6 below: initial request for use cases UC-01 to UC-28. | Generated an initial use-case draft, but referenced wrong/unintended background files instead of strictly aligning with the three team story files (`1-9`, `10-18`, `19-28`) and the brief. | **Rejected:** Used wrong source context; re-prompted to explicitly restrict inputs to `stories-1-9.md`, `stories-10-18.md`, `stories 19-28.md`, and the brief. | 
+| 2026-11-24 | Mark Emad | Use Cases (UC-01 to UC-28) | Claude (Sonnet 5.5) | See Prompt 7 below: revised use-case request with source constraints. | Generated `use cases 1-28.md` mapping all 28 functional requirements into structured use cases grouped by module. | **Fixed:** All 28 use cases were present, but needed a strict review for step ordering, module naming consistency, and hard-case coverage. | 
+| 2026-11-24 | Mark Emad | Use Cases Review (UC-01 to UC-28) | Claude (Sonnet 5.5)  | See Prompt 8 below: strict review and correction of the use cases. | Identified and fixed 4 issues: aligned UC-09/UC-12 step ordering with Section 2.2 & 2.5, clarified ledger hold/release mechanics, standardized all 8 module names to Section 3.1, and added missing hard cases (NetCo batch, notification retries, post-completion refund vs. Failed refund). | **Accepted:** Verified every state transition (`Initiated` -> `FundsHeld` -> `SentToBiller` -> `Completed`/`Failed`/`Unknown` -> `Refunded`) and exact decimal rule against the brief. | 
 | 2026-11-24 | Mark Emad | Design (Use Case Diagram) | Gemini (3.8 Flash) | See Prompt 9 below: initial use-case diagram request. | Generated a `left to right direction` PlantUML diagram with all 28 use cases, actors, and `<<include>>`/`<<extend>>` arrows. | **Rejected:** When rendered, the diagram was far too wide to fit on a PDF page, with tangled diagonal arrows and scattered actors. | 
 | 2026-11-24 | Mark Emad | Design (Use Case Diagram) | Gemini (3.8 Flash) | See Prompt 10 below: revised portrait-layout diagram request. | Generated a portrait-oriented (`top to bottom direction`) PlantUML diagram modeled on the RMO reference layout: external system actors at the top, a 2×4 grid of the 8 modules in the center, color-coded human actors at the bottom, orthogonal (`linetype ortho`) arrows, and a legend. | **Accepted:** Renders cleanly onto a single portrait PDF page with readable grouping, clear actor color-coding, and zero design-pattern clutter. | 
 | 2026-11-22 | Ahmed Hassan | Requirements | Instinct (Private Beta) | See Prompt 1 below: request summary for FR-10 to FR-18 user stories. | Nine stories covering deduplication, allowed states, holds, timeouts, callbacks, adapters, fees, commission and limits. Unspecified fee/limit, rounding and retry details are labelled proposed decisions rather than official rules. | Fixed: self-review checked the draft against sections 2.5 and 3.2, preserving Unknown funds and the original Must/Should priorities; unspecified details remain labelled proposed decisions. |
@@ -185,44 +185,171 @@ Then fix all of this and give me the final version.
 The saved Mark entries use `...` where text was omitted. The prompts below reproduce the available wording; the missing text was not present in the source.
 
 #### Prompt 1
+You have the files 
+Role: you are a system analyst helping a student write the user stories from FR-19 to FR-24
 
-Role: you are a system analyst helping a student write the user stories from FR-19 to FR-24. Context: Our team of 4 is building "PayLink"... Output: docs/parts/stories-19-24.md
+context:  Our team of 4 is building "PayLink", a Spring Boot backend where customers pay utility bills from a digital wallet. i'am assigned with fr
 
+constrains:
+-.md has the fr in it
+- Follow sections 2.3, 2.5, 2.6, 3.1 and 3.4 of the brief for the terms, payment states, business rules, modules and design patterns.
+- Money must use exact decimal types, and balances must be computed from ledger entries.
+- Keep it beginner-friendly: simple acceptance criteria(three Ac) 
+
+
+outpot:
+docs/parts/stories-19-24.md
 #### Prompt 2
 
-Role: You are a system analyst helping a student write the user stories from FR-19 to FR-24. Context: I'm making user stories from functional requirements; you didn't do anything because you didn't see the document... Output: docs/parts/stories-19-24.md
+You have the files 
+Role: You are a system analyst helping a student write the user stories from FR-19 to FR-24
+
+Context:  I'm making user stories from functional requirements; you didn't do anything
+because you didn't see the document that includes the requirements
+
+constrains:
+-.md has the fr in it
+- Follow sections 2.3, 2.5, 2.6, 3.1, and 3.4 of the brief for the terms, payment states, business rules, modules, and design patterns.
+- Money must use exact decimal types, and balances must be computed from ledger entries.
+- Keep it beginner-friendly: simple acceptance criteria(three Ac) 
+
+
+Output:
+docs/parts/stories-19-24.md
 
 #### Prompt 3
 
-Role: You are a system analyst helping a student write the user stories from FR-19 to FR-24. Constrains: -don't use the project files; write them from the file I am going to give you -Follow sections 2.3, 2.5, 2.6, 3.1, and 3.4... Output: .md file with a name "user stories 19-24"
+You have the files 
+Role: You are a system analyst helping a student write the user stories from FR-19 to FR-24
+
+Context:  I'm making user stories from functional requirements; you still can't write docs/parts/stories-19-24.md, because the document with FR-19 to FR-24 isn't anywhere I can reach, and I won't invent requirements for a graded brief.
+
+constrains:
+-.md has the fr in it
+-don't use the project files; write them from the file I am going to give you
+- Follow sections 2.3, 2.5, 2.6, 3.1, and 3.4 of the brief for the terms, payment states, business rules, modules, and design patterns.
+- Money must use exact decimal types, and balances must be computed from ledger entries.
+- Keep it beginner-friendly: simple acceptance criteria(three Ac) 
+
+Output:
+.md file with a name "user stories 19-24"
 
 #### Prompt 4
+You have the files 
+Role: You are a system analyst and a strict reviewer 
 
-Role: You are a system analyst and a strict reviewer. Context: the user stories should not include Module and Pattern... Output: Reviewed .md file with a name "user stories 19-24" any problems in the fr should be mentioned here to me and fixed in the file
+Context: the user stories should not include Module and Pattern
+constrains:
+-.md has the fr in it
+-don't use the project files; write them from the file I am going to give you
+- Follow sections 2.3, 2.5, 2.6, 3.1, and 3.4 of the brief for the terms, payment states, business rules, modules, and design patterns.
+- Money must use exact decimal types, and balances must be computed from ledger entries.
+- Keep it beginner-friendly: simple acceptance criteria(three Ac) 
+
+
+Output:
+Reviewed .md file with a name "user stories 19-24"
+any problems in the fr should be mentioned here to me and fixed in the file
 
 #### Prompt 5
 
-Role: You are a system analyst helping a student write the user stories from FR-19 to FR-24. Context: you are working on user stories from 25-28. Constrains: -don't put the model or design pattern in the file... Output: .md file with a name "user stories 25-28"
+You have the files 
+Role: You are a system analyst helping a student write the user stories from FR-19 to FR-24
+
+Context:  you are working on user stories from 25-28
+constrains:
+-.md has the fr in it
+-don't use the project files; write them from the file I am going to give you
+- Follow sections 2.3, 2.5, 2.6, 3.1, and 3.4 of the brief for the terms, payment states, business rules, modules, and design patterns.
+- Money must use exact decimal types, and balances must be computed from ledger entries.
+- Keep it beginner-friendly: simple acceptance criteria(three Ac) 
+-don't put the model or design pattern in the file
+
+Output:
+.md file with a name "user stories 25-28"
 
 #### Prompt 6
 
-Role: You are a system analyst helping a student make use cases from 1-28 from user stories and the requirements. Context: You are working on use cases... Output: .md file with a name "use cases 1-28"
+You have the files 
+Role: You are a system analyst helping a student make use cases from 1-28 from user stories and the requirements
+
+Context:  You are working on use cases
+constrains:
+
+-don't use the project files; write them from the file I am going to give you
+- Follow sections 2.3, 2.5, 2.6, 3.1, and 3.4 of the brief for the terms, payment states, business rules, modules, and design patterns.
+- Money must use exact decimal types, and balances must be computed from ledger entries.
+- Keep it beginner-friendly 
+-Don't put the model or design pattern in the file
+
+Output:
+.md file with a name "use cases 1-28"
 
 #### Prompt 7
+You have the files 
+Role: You are a system analyst helping a student make use cases from 1-28 from user stories and the requirements
 
-Role: You are a system analyst helping a student make use cases from 1-28 from user stories and the requirements. Constrains: -use fr 1-9 10-18 19-28 and brief... Output: .md file with a name "use cases 1-28"
+Context:  You are working on use cases
+constrains:
 
+-don't use the project files; write them from the file I am going to give you
+- Follow sections 2.3, 2.5, 2.6, 3.1, and 3.4 of the brief for the terms, payment states, business rules, modules, and design patterns.
+- Money must use exact decimal types, and balances must be computed from ledger entries.
+- Keep it beginner-friendly 
+-Don't put the model or design pattern in the file
+-use fr 1-9 10-18 19-28 and brief
+
+Output:
+.md file with a name "use cases 1-28"
 #### Prompt 8
+You have the files 
+Role: You are a system analyst and a strict reviewer. Review the use cases and fix anything you find wrong and write what you found 
 
-Role: You are a system analyst and a strict reviewer. Review the use cases and fix anything you find wrong and write what you found. Context: You are working on use cases and they need extensive review... Output: .md file with a name "use cases 1-28"
+Context:  You are working on use cases and they need extensive review
+constrains:
+
+-don't use the project files; write them from the file I am going to give you
+- Follow sections 2.3, 2.5, 2.6, 3.1, and 3.4 of the brief for the terms, payment states, business rules, modules, and design patterns.
+- Money must use exact decimal types, and balances must be computed from ledger entries.
+- Keep it beginner-friendly 
+-Don't put the model or design pattern in the file
+-use fr 1-9 10-18 19-28 and brief
+
+Output:
+.md file with a name "use cases 1-28"
 
 #### Prompt 9
+You have the files 
+Role: You are a system analyst you are helping a student make a use case diagram
 
-Role: You are a system analyst you are helping a student make a use case diagram. Context: You are working on use cases... Constrains: -use the use cases -use plantuml. Output: .puml file named use case diagram
+Context:  You are working on use cases, and they need extensive review
+constrains:
 
+-Don't use the project files; write them from the file I am going to give you
+- Follow sections 2.3, 2.5, 2.6, 3.1, and 3.4 of the brief for the terms, payment states, business rules, modules, and design patterns.
+- Money must use exact decimal types, and balances must be computed from ledger entries.
+- Keep it beginner-friendly 
+-Don't put the model or design pattern in the file
+-use the use cases 
+-use plantuml
+
+Output:
+.puml file named use case diagram
 #### Prompt 10
+You have the files 
+Role: You are a system analyst you are helping a student make a use case diagram
 
-Role: You are a system analyst you are helping a student make a use case diagram. Context: My first use case diagram was unreadable: it is too wide for a pdf and the arrows were un orderd and actors all ove the place. Constrains: -The use case diagram must fit on one portrait page when rendered (taller than wide) -use the example i gave you... Output: .puml file named use case diagram
+Context:   I am building the domain model for "PayLink", a Spring Boot bill-payment backend. My first use case diagram was unreadable: it is too wide for a pdf and the arrows were un orderd and actors all ove the place
+constrains:
+- The use case diagram must fit on one portrait page when rendered (taller than wide).
+- use the example i gave you
+- Keep it beginner-friendly 
+-Don't put the model or design pattern in the file
+-use the use cases 
+-use plantuml
+
+Output:
+.puml file named use case diagram 
 
 ### Ahmed Hassan
 
