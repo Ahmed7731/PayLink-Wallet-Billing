@@ -693,6 +693,11 @@ Each requirement has a number, a way to measure it, and the test or report that 
 | NFR-7 | Configurability | A change to a fee or limit value takes effect within 60 seconds without redeploying the application. | Integration test changes a fee value through the admin API, then requests a quote within 60 seconds and expects the new fee. | team | Should | FR-24 |
 | NFR-8 | Data accuracy | All money amounts use exact decimal types. 0 float or double fields hold money in the code or database. | Code search in CI for float and double money fields, plus a database schema check that all money columns are numeric(19,2). | brief (section 2.6, rounding rule) | Must | FR-16 |
 
+### Notes
+
+- Phase 1 only states the requirements and how each will be measured. The numbers are measured in Phase 2.
+- NFR-1 to NFR-6 are the six minimum items. NFR-7 and NFR-8 are extra.
+
 ## Part D: Ambiguities, questions and decisions
 
 ### 1. Purpose
@@ -788,7 +793,7 @@ Items A-01 to A-39 record the requirements decisions and working choices. D-01 t
 | D-10 | An authorized agent payment debits the customer's wallet; credit commission only after completion (A-39). | Current submitter | 2026-11-26 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
 | D-11 | A completed-payment refund is a separate support-approved request; keep the payment Completed, refund the total to the original wallet, and do not reverse commission (A-39). | Current submitter | 2026-11-26 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
 
-"Confirmed" records that Ahmed Mansour reviewed D-01 to D-11 on 2026-11-26.
+"Confirmed" records that Ahmed Mansour reviewed D-01 to D-11 on 2026-11-26. If the instructor gives a different answer, update the decision and all dependent files.
 
 ### 5. Questions to send to the instructor (priority order)
 
