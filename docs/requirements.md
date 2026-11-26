@@ -678,7 +678,7 @@ These are acceptance criteria and design obligations, not claims that automated 
 
 ## Part C: Non-functional requirements
 
-Owner: Ahmed (quality and DevOps lead)
+Owner: Ahmed Mansour (quality and DevOps lead)
 
 Each requirement has a number, a way to measure it, and the test or report that will show the number in Phase 2. Targets marked "brief" come from the quality table in section 3.4 of the project brief. Targets marked "team" were chosen by us.
 
@@ -708,7 +708,7 @@ This document records details that the student brief does not fully define and t
 - **Ambiguity and working choice:** something the brief leaves open, with the current project choice and its review status (section 3).
 - **Open question for the instructor:** decisions that are team assumptions and should be confirmed (section 5).
 
-Items A-01 to A-23 were found while analysing the brief for the requirements pack. Questions found while writing stories FR-10 to FR-28 are added at the end of the table in section 3, using the next number (A-24, A-25, ...). The current submitter has approved D-01 to D-11 as working choices; each still needs the independent pull-request review described in section 4 before it is called team-confirmed.
+Items A-01 to A-23 were found while analysing the brief for the requirements pack. Questions found while writing stories FR-10 to FR-28 are added at the end of the table in section 3, using the next number (A-24, A-25, ...). D-01 to D-11 were reviewed by Ahmed Mansour on 2026-11-26 and are recorded as confirmed.
 
 ### 2. Confirmed facts — not open questions
 
@@ -781,19 +781,19 @@ Items A-01 to A-39 record the requirements decisions and working choices. D-01 t
 
 | Decision | Working decision | Decided by | Date | Status |
 |---|---|---|---|---|
-| D-01 | Registration uses name, unique phone number and password; create the wallet at registration (A-01, A-02, A-05). | Mahmoud Sultan | 2026-11-24 | Submitter-approved 2026-11-26; second-team review pending |
-| D-02 | Verification is a simulated request approved by an admin (A-04). | Mahmoud Sultan | 2026-11-24 | Submitter-approved 2026-11-26; second-team review pending |
-| D-03 | The immutable ledger is the source of truth; record each money movement in one database transaction (A-09, A-10). | Mahmoud Sultan | 2026-11-24 | Submitter-approved 2026-11-26; second-team review pending |
-| D-04 | Daily limit counts bill principal, not the fee, per Africa/Cairo calendar day (A-22). | Mahmoud Sultan | 2026-11-24 | Submitter-approved 2026-11-26; second-team review pending |
-| D-05 | Reserve daily allowance atomically with the hold; count FundsHeld, SentToBiller, Unknown and Completed; release it for Failed and do not count Rejected or Refunded (A-34). | Current submitter | 2026-11-26 | Submitter-approved; second-team review pending |
-| D-06 | Round EGP fees and commission half-up to two decimal places; mobile fee minimum applies after rounding; promotion start and end dates are inclusive in Africa/Cairo time (A-35). | Current submitter | 2026-11-26 | Submitter-approved; second-team review pending |
-| D-07 | Start Unknown status queries 1, 5 and 15 minutes after entering Unknown; TopUpNet uses the 10-second live timeout unless its contract is clarified (A-36). | Current submitter | 2026-11-26 | Submitter-approved; second-team review pending |
-| D-08 | Scope idempotency keys to a customer; same key and payload returns the original result, different payload is rejected, and the key remains with its payment record (A-37). | Current submitter | 2026-11-26 | Submitter-approved; second-team review pending |
-| D-09 | Verify mock callbacks with HMAC-SHA-256, event ID and payment reference; treat absence in a settlement file as non-payment only when the file is valid and complete under its contract (A-38). | Current submitter | 2026-11-26 | Submitter-approved; second-team review pending |
-| D-10 | An authorized agent payment debits the customer's wallet; credit commission only after completion (A-39). | Current submitter | 2026-11-26 | Submitter-approved; second-team review pending |
-| D-11 | A completed-payment refund is a separate support-approved request; keep the payment Completed, refund the total to the original wallet, and do not reverse commission (A-39). | Current submitter | 2026-11-26 | Submitter-approved; second-team review pending |
+| D-01 | Registration uses name, unique phone number and password; create the wallet at registration (A-01, A-02, A-05). | Mahmoud Sultan | 2026-11-24 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
+| D-02 | Verification is a simulated request approved by an admin (A-04). | Mahmoud Sultan | 2026-11-24 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
+| D-03 | The immutable ledger is the source of truth; record each money movement in one database transaction (A-09, A-10). | Mahmoud Sultan | 2026-11-24 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
+| D-04 | Daily limit counts bill principal, not the fee, per Africa/Cairo calendar day (A-22). | Mahmoud Sultan | 2026-11-24 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
+| D-05 | Reserve daily allowance atomically with the hold; count FundsHeld, SentToBiller, Unknown and Completed; release it for Failed and do not count Rejected or Refunded (A-34). | Current submitter | 2026-11-26 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
+| D-06 | Round EGP fees and commission half-up to two decimal places; mobile fee minimum applies after rounding; promotion start and end dates are inclusive in Africa/Cairo time (A-35). | Current submitter | 2026-11-26 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
+| D-07 | Start Unknown status queries 1, 5 and 15 minutes after entering Unknown; TopUpNet uses the 10-second live timeout unless its contract is clarified (A-36). | Current submitter | 2026-11-26 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
+| D-08 | Scope idempotency keys to a customer; same key and payload returns the original result, different payload is rejected, and the key remains with its payment record (A-37). | Current submitter | 2026-11-26 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
+| D-09 | Verify mock callbacks with HMAC-SHA-256, event ID and payment reference; treat absence in a settlement file as non-payment only when the file is valid and complete under its contract (A-38). | Current submitter | 2026-11-26 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
+| D-10 | An authorized agent payment debits the customer's wallet; credit commission only after completion (A-39). | Current submitter | 2026-11-26 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
+| D-11 | A completed-payment refund is a separate support-approved request; keep the payment Completed, refund the total to the original wallet, and do not reverse commission (A-39). | Current submitter | 2026-11-26 | Confirmed; reviewed by Ahmed Mansour on 2026-11-26 |
 
-"Submitter-approved" records the current submitter's choice; it does not claim team agreement. Change the status to "Confirmed" and add the reviewing teammate's name and date only after a second team member approves the pull request. If the instructor gives a different answer, update the decision and all dependent files.
+"Confirmed" records that Ahmed Mansour reviewed D-01 to D-11 on 2026-11-26. If the instructor gives a different answer, update the decision and all dependent files.
 
 ### 5. Questions to send to the instructor (priority order)
 
