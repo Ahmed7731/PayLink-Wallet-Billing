@@ -15,6 +15,20 @@ services:
       timeout: 5s
       retries: 10
 
+  broker:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-paylink}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-paylink_dev_password}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
   app:
     build: .
     depends_on:
@@ -26,6 +40,10 @@ services:
       DB_NAME: ${DB_NAME:-paylink}
       DB_USER: ${DB_USER:-paylink}
       DB_PASSWORD: ${DB_PASSWORD:-paylink_dev_password}
+      RABBITMQ_HOST: broker
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-paylink}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-paylink_dev_password}
     ports:
       - "8080:8080"
 
