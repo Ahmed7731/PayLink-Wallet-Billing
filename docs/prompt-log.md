@@ -8,6 +8,11 @@
 | 2026-11-24 | Ahmed Mansour | Design | Claude (Sonnet 5.5) | See Prompt 4 below: improved prompt that requires a readable page, defined types and the same attributes as the ER diagram. | A list of differences between the class diagram and the ER diagram, and corrected files. | Fixed: the compact class diagram had dropped more than 30 attributes that exist as ER columns, used different names in two places (actor/entity against actor_type/entity_type, key/value against setting_key/setting_value), and used two classes that were never defined (Quote and FraudResult). The classes now match the ER columns and both classes are defined. |
 | 2026-11-24 | Ahmed Mansour | Design | Claude (Sonnet 5.5) | See Prompt 5 below: review of the ER diagram for data integrity and requirement coverage. | A list of integrity problems with the exact fix for each. | Fixed: five one-to-one links had no unique constraint (wallet, hold, commission, fee_rule, idempotency_record), the idempotency key was not unique per account, the Account to Wallet relationship pointed the wrong way (system wallets have no account), and FR-4 top-up source (card or agent cash) was not stored. I checked each one against the brief and added the unique markers, the corrected relationship and the top_up_source column. |
 | 2026-11-24 | Ahmed Mansour | Requirements | Claude (Sonnet 5.5) | See Prompt 6 below: review of the non-functional requirements for vague wording and measurability. | A list of vague items with fixes and a corrected nfr.md. | Fixed: NFR-5 said "matching audit_log row" without saying what a match is, so I defined it as entity_type equal to the table name and entity_id equal to the row id. Accepted: the other 7 requirements each have a number, a way to measure it and an expected result, and the table renders with the same number of columns in every row. |
+| 2026-12-14 | Ahmed Mansour | Implementation (Phase 2) | Claude (Sonnet 5.5) | See Prompt 7 below: Accounts and Wallet module with ledger, holds, locking and migrations for the ER diagram. | A wallet service with storage ports, in-memory and PostgreSQL stores, controllers and migrations V2 to V7. | Fixed: the first design read the available and the held balance with two separate queries, which can show a total that never existed while a hold is being saved. It was replaced by one query that reads both. I checked it with unit tests and with a real PostgreSQL (2 and 20 threads at the same moment). |
+| 2026-12-14 | Ahmed Mansour | Testing (Phase 2) | Claude (Sonnet 5.5) | See Prompt 8 below: unit tests for the four fraud rules with boundary values. | A test class with 15 tests for blocked account, single limits, daily limit, Cairo day and velocity. | Fixed: the AI's test expected a BASIC account to pay 10,000 EGP, but the daily limit of 5,000 EGP rejects it first. The test failed when I ran it, and I changed it to use a verified account. |
+| 2026-12-15 | Ahmed Mansour | Design check (Phase 2) | Claude (Sonnet 5.5) | See Prompt 9 below: compare the ER diagram with the migrations. | A table of differences: the migrations use timestamptz, the ER diagram says timestamp, in 26 columns. | Fixed: the AI had changed the type in the migrations without updating the diagram. I updated the diagram, and a script now finds 0 differences in 187 columns. |
+| 2026-12-14 | Ahmed Mansour | DevOps (Phase 2) | Claude (Sonnet 5.5) | See Prompt 10 below: add a RabbitMQ broker to docker compose. | A compose file with a broker service, its health check and connection settings for the app. | Rejected in part: the first version made the app wait for the broker to be healthy. Nothing uses the broker yet, and a slow start would make the CI docker job fail, so I removed that dependency until the publisher exists. |
+| 2026-12-14 | Ahmed Mansour | Testing (TDD) | Claude (Sonnet 5.5) | See Prompt 11 below: four commits for the rule that a wallet balance never goes negative. | Scaffold, failing tests, implementation, clean-up, with the test count after each commit. | Accepted: I replayed the four commits on a clean copy and saw 56 tests pass, then 20 fail, then 76 pass, then 76 pass. |
 | 2026-11-23 | Mahmoud Sultan | Requirements | ChatGPT (GPT-6) | See Prompt 1 below: initial and improved prompts for (a) the problem summary and stakeholders and (b) the user stories FR-1 to FR-9. | (a) A problem summary, scope, stakeholder table and confirmed business facts. (b) Nine user stories with Given/When/Then criteria. | Fixed: both initial prompts were too broad. (a) gave no traceability to the brief, so the improved prompt asked for source-only facts and regulators are now listed as indirect stakeholders. (b) did not protect the priorities or stop invented rules, so the improved prompt kept the exact FR IDs and priorities; I checked that FR-2 is Should and the rest are Must. |
 | 2026-11-24 | Mahmoud Sultan | Requirements | ChatGPT (GPT-6) | See Prompt 2 below: asked Claude to explain the brief, to write my four files, and to review them before upload. | An explanation of the brief, a first draft of my files, and a review that found a table broken by blank lines, decisions still pending, and stories too general to test. | Fixed: the first draft added rules the brief does not state (a 10,000 EGP top-up maximum, a fixed 10-minute inquiry validity). I removed the maximum and kept the 10 minutes as a labelled assumption. I checked the numbers against the brief myself. |
 | 2026-11-24 |  Mark Emad | Requirements (FR-19 to FR-24) | Claude (Sonnet 5.5) | See Prompt 1 below: initial request for FR-19 to FR-24 user stories. | The AI refused to generate the user stories because it could not locate the file containing FR-19 to FR-24 in its workspace context. | **Rejected:** The AI did not read the attached brief properly because the file path constraint pointed to a repo path instead of the uploaded PDF. | 
@@ -119,6 +124,70 @@ Constraints:
 
 Output: a list of vague or unmeasurable items with the fix for each, then the corrected nfr.md.
 
+### Prompt 7
+
+Role: You are a senior Java and PostgreSQL developer.
+
+Context: PayLink is a Spring Boot (Java 21) bill-payment backend. I own the Accounts and Wallet module. I attach the ER diagram, the class diagram and the requirements decisions A-01 to A-39. A balance must be computed from ledger entries and never stored. A wallet must never go negative, even when two payments arrive at the same moment.
+
+Constraints:
+- Plain Java services without Spring code, with ports for storage, so they can be unit tested. PostgreSQL storage with JdbcTemplate.
+- Lock the wallet row (SELECT ... FOR UPDATE) for every change. Reserve, capture and release must be safe to call twice.
+- Every ledger entry gets an audit record in the same transaction.
+- Flyway migrations for all tables of the ER diagram, in the order of the foreign keys.
+- Beginner-friendly code. Say what you could not test.
+
+Output: the code, the migrations and a list of risks.
+
+### Prompt 8
+
+Role: You are a test engineer.
+
+Context: The fraud check is a chain of four rules: blocked account, single-payment limits (5 and 10,000 EGP), daily limit (5,000 EGP for BASIC and 30,000 EGP for VERIFIED accounts, a day is a calendar day in Cairo) and velocity (more than 5 payments in 60 seconds blocks the account for 10 minutes). The limits come from a ConfigProvider.
+
+Constraints:
+- JUnit 5 only, in-memory fakes and a clock that tests can set.
+- For each limit test the value exactly at the limit and one piaster above.
+- Test the midnight boundary in Cairo. Payments in the states REJECTED, FAILED and REFUNDED must not count for the daily limit.
+
+Output: the test class and a list of boundaries that are still not covered.
+
+### Prompt 9
+
+Role: You are a database reviewer.
+
+Context: I attach er.puml and the migrations V2 to V7 of a PostgreSQL schema.
+
+Constraints:
+- Compare table names, column names, column types, unique constraints and nullable columns.
+- List every difference. Do not change the ER diagram silently.
+
+Output: a table with the difference and the fix, for the diagram or for the migration.
+
+### Prompt 10
+
+Role: You are a DevOps engineer.
+
+Context: docker-compose.yml starts the Spring Boot app and PostgreSQL. I need RabbitMQ for the event-driven parts (Notifications and Reconciliation). The CI job runs docker compose up and waits up to 2 minutes for /actuator/health.
+
+Constraints:
+- A health check for the broker.
+- The app must not fail to start because of the broker unless the app already uses it.
+- No real passwords. Explain the effect on the CI time.
+
+Output: the compose file and a list of risks.
+
+### Prompt 11
+
+Role: You are a TDD coach.
+
+Context: WalletService.reserve must refuse a hold when the available balance is lower than the amount, so the balance never goes negative.
+
+Constraints:
+- Four commits. Commit 1 compiles and passes. Commit 2 contains only tests and fails for the right reason. Commit 3 has the smallest code that makes the tests pass. Commit 4 is a refactoring that does not change the behaviour.
+- Run the tests after each commit and report the numbers.
+
+Output: the files of each commit and the test counts.
 
 ### Mahmoud Sultan
 
