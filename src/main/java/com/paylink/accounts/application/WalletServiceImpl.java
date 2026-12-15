@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -92,13 +93,7 @@ public class WalletServiceImpl implements WalletService {
         return store.inLockedWallet(walletId, () -> {
             Optional<Hold> existing = store.findHoldByPayment(paymentId);
             if (existing.isPresent()) {
-                Hold hold = existing.get();
-                if (!hold.walletId().equals(walletId) || !hold.amount().equals(amount)) {
-                    throw ApiException.conflict("HOLD_MISMATCH",
-                            "Payment " + paymentId + " already holds " + hold.amount());
-                }
-                return new HoldView(hold.id(), hold.walletId(), hold.paymentId(), hold.amount(), hold.status(),
-                        hold.createdAt(), hold.releasedAt());
+                return sameHoldAgain(existing.get(), walletId, amount);
             }
             Money available = store.balances(walletId).available();
             if (available.isLessThan(amount)) {
@@ -106,56 +101,37 @@ public class WalletServiceImpl implements WalletService {
             }
             Hold hold = store.insertHold(new Hold(UUID.randomUUID(), walletId, paymentId, amount,
                     HoldStatus.ACTIVE, clock.instant(), null));
-            appendEntry(walletId, paymentId, null, Bucket.AVAILABLE, EntryType.HOLD, amount.negate(),
-                    "Funds held for payment", null, null, actor);
-            appendEntry(walletId, paymentId, null, Bucket.HELD, EntryType.HOLD, amount,
-                    "Funds held for payment", null, null, actor);
-            return new HoldView(hold.id(), hold.walletId(), hold.paymentId(), hold.amount(), hold.status(),
-                    hold.createdAt(), hold.releasedAt());
+            moveBetweenBuckets(hold, EntryType.HOLD, Bucket.AVAILABLE, Bucket.HELD, "Funds held for payment", actor);
+            return toView(hold);
         });
     }
 
     @Override
     public void capture(UUID paymentId, String actor) {
-        Hold found = store.findHoldByPayment(paymentId).orElseThrow(
-                () -> ApiException.notFound("HOLD_NOT_FOUND", "No hold for payment " + paymentId));
-        store.inLockedWallet(found.walletId(), () -> {
-            Hold hold = store.findHoldByPayment(paymentId).orElseThrow(
-                    () -> ApiException.notFound("HOLD_NOT_FOUND", "No hold for payment " + paymentId));
-            if (hold.status() == HoldStatus.CAPTURED) {
-                return null;
-            }
+        withHoldLocked(paymentId, hold -> {
             if (hold.status() == HoldStatus.RELEASED) {
                 throw ApiException.conflict("HOLD_RELEASED", "The hold of payment " + paymentId
                         + " was already released");
             }
-            appendEntry(hold.walletId(), paymentId, null, Bucket.HELD, EntryType.CHARGE, hold.amount().negate(),
-                    "Payment completed", null, null, actor);
-            store.updateHold(hold.id(), HoldStatus.CAPTURED, null);
-            return null;
+            if (hold.status() == HoldStatus.ACTIVE) {
+                appendEntry(hold.walletId(), paymentId, null, Bucket.HELD, EntryType.CHARGE,
+                        hold.amount().negate(), "Payment completed", null, null, actor);
+                store.updateHold(hold.id(), HoldStatus.CAPTURED, null);
+            }
         });
     }
 
     @Override
     public void release(UUID paymentId, String actor, String reason) {
-        Hold found = store.findHoldByPayment(paymentId).orElseThrow(
-                () -> ApiException.notFound("HOLD_NOT_FOUND", "No hold for payment " + paymentId));
-        store.inLockedWallet(found.walletId(), () -> {
-            Hold hold = store.findHoldByPayment(paymentId).orElseThrow(
-                    () -> ApiException.notFound("HOLD_NOT_FOUND", "No hold for payment " + paymentId));
-            if (hold.status() == HoldStatus.RELEASED) {
-                return null;
-            }
+        withHoldLocked(paymentId, hold -> {
             if (hold.status() == HoldStatus.CAPTURED) {
                 throw ApiException.conflict("HOLD_CAPTURED", "The hold of payment " + paymentId
                         + " was already captured");
             }
-            appendEntry(hold.walletId(), paymentId, null, Bucket.HELD, EntryType.RELEASE, hold.amount().negate(),
-                    reason, null, null, actor);
-            appendEntry(hold.walletId(), paymentId, null, Bucket.AVAILABLE, EntryType.RELEASE, hold.amount(),
-                    reason, null, null, actor);
-            store.updateHold(hold.id(), HoldStatus.RELEASED, clock.instant());
-            return null;
+            if (hold.status() == HoldStatus.ACTIVE) {
+                moveBetweenBuckets(hold, EntryType.RELEASE, Bucket.HELD, Bucket.AVAILABLE, reason, actor);
+                store.updateHold(hold.id(), HoldStatus.RELEASED, clock.instant());
+            }
         });
     }
 
@@ -195,6 +171,40 @@ public class WalletServiceImpl implements WalletService {
         if (amount == null || !amount.isPositive()) {
             throw ApiException.badRequest("INVALID_AMOUNT", "The amount must be greater than 0");
         }
+    }
+
+    /** Finds the hold of a payment, locks its wallet, reads the hold again inside the lock and runs the action. */
+    private void withHoldLocked(UUID paymentId, Consumer<Hold> action) {
+        Hold found = requireHold(paymentId);
+        store.inLockedWallet(found.walletId(), () -> {
+            action.accept(requireHold(paymentId));
+            return null;
+        });
+    }
+
+    private Hold requireHold(UUID paymentId) {
+        return store.findHoldByPayment(paymentId).orElseThrow(
+                () -> ApiException.notFound("HOLD_NOT_FOUND", "No hold for payment " + paymentId));
+    }
+
+    /** Moves the amount of the hold out of one bucket and into the other: two ledger entries. */
+    private void moveBetweenBuckets(Hold hold, EntryType type, Bucket from, Bucket to, String reason, String actor) {
+        appendEntry(hold.walletId(), hold.paymentId(), null, from, type, hold.amount().negate(), reason, null, null,
+                actor);
+        appendEntry(hold.walletId(), hold.paymentId(), null, to, type, hold.amount(), reason, null, null, actor);
+    }
+
+    private static HoldView sameHoldAgain(Hold hold, UUID walletId, Money amount) {
+        if (!hold.walletId().equals(walletId) || !hold.amount().equals(amount)) {
+            throw ApiException.conflict("HOLD_MISMATCH", "Payment " + hold.paymentId() + " already holds "
+                    + hold.amount());
+        }
+        return toView(hold);
+    }
+
+    private static HoldView toView(Hold hold) {
+        return new HoldView(hold.id(), hold.walletId(), hold.paymentId(), hold.amount(), hold.status(),
+                hold.createdAt(), hold.releasedAt());
     }
 
     private static LedgerEntryView toView(LedgerEntry e) {
