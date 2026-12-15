@@ -2,7 +2,9 @@ package com.paylink.accounts.application;
 
 import com.paylink.accounts.api.Bucket;
 import com.paylink.accounts.api.EntryType;
+import com.paylink.accounts.api.HoldStatus;
 import com.paylink.accounts.api.HoldView;
+import com.paylink.accounts.api.InsufficientFundsException;
 import com.paylink.accounts.api.LedgerEntryView;
 import com.paylink.accounts.api.TopUpCommand;
 import com.paylink.accounts.api.TopUpSource;
@@ -10,6 +12,7 @@ import com.paylink.accounts.api.WalletBalance;
 import com.paylink.accounts.api.WalletService;
 import com.paylink.accounts.api.WalletType;
 import com.paylink.accounts.domain.Balances;
+import com.paylink.accounts.domain.Hold;
 import com.paylink.accounts.domain.LedgerEntry;
 import com.paylink.accounts.domain.NewLedgerEntry;
 import com.paylink.accounts.domain.Wallet;
@@ -18,6 +21,7 @@ import com.paylink.common.Money;
 import com.paylink.common.audit.AuditRecorder;
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -83,17 +87,76 @@ public class WalletServiceImpl implements WalletService {
 
     @Override
     public HoldView reserve(UUID walletId, UUID paymentId, Money amount, String actor) {
-        throw new UnsupportedOperationException("reserve is not implemented yet");
+        requirePositive(amount);
+        requireWallet(walletId);
+        return store.inLockedWallet(walletId, () -> {
+            Optional<Hold> existing = store.findHoldByPayment(paymentId);
+            if (existing.isPresent()) {
+                Hold hold = existing.get();
+                if (!hold.walletId().equals(walletId) || !hold.amount().equals(amount)) {
+                    throw ApiException.conflict("HOLD_MISMATCH",
+                            "Payment " + paymentId + " already holds " + hold.amount());
+                }
+                return new HoldView(hold.id(), hold.walletId(), hold.paymentId(), hold.amount(), hold.status(),
+                        hold.createdAt(), hold.releasedAt());
+            }
+            Money available = store.balances(walletId).available();
+            if (available.isLessThan(amount)) {
+                throw new InsufficientFundsException(available, amount);
+            }
+            Hold hold = store.insertHold(new Hold(UUID.randomUUID(), walletId, paymentId, amount,
+                    HoldStatus.ACTIVE, clock.instant(), null));
+            appendEntry(walletId, paymentId, null, Bucket.AVAILABLE, EntryType.HOLD, amount.negate(),
+                    "Funds held for payment", null, null, actor);
+            appendEntry(walletId, paymentId, null, Bucket.HELD, EntryType.HOLD, amount,
+                    "Funds held for payment", null, null, actor);
+            return new HoldView(hold.id(), hold.walletId(), hold.paymentId(), hold.amount(), hold.status(),
+                    hold.createdAt(), hold.releasedAt());
+        });
     }
 
     @Override
     public void capture(UUID paymentId, String actor) {
-        throw new UnsupportedOperationException("capture is not implemented yet");
+        Hold found = store.findHoldByPayment(paymentId).orElseThrow(
+                () -> ApiException.notFound("HOLD_NOT_FOUND", "No hold for payment " + paymentId));
+        store.inLockedWallet(found.walletId(), () -> {
+            Hold hold = store.findHoldByPayment(paymentId).orElseThrow(
+                    () -> ApiException.notFound("HOLD_NOT_FOUND", "No hold for payment " + paymentId));
+            if (hold.status() == HoldStatus.CAPTURED) {
+                return null;
+            }
+            if (hold.status() == HoldStatus.RELEASED) {
+                throw ApiException.conflict("HOLD_RELEASED", "The hold of payment " + paymentId
+                        + " was already released");
+            }
+            appendEntry(hold.walletId(), paymentId, null, Bucket.HELD, EntryType.CHARGE, hold.amount().negate(),
+                    "Payment completed", null, null, actor);
+            store.updateHold(hold.id(), HoldStatus.CAPTURED, null);
+            return null;
+        });
     }
 
     @Override
     public void release(UUID paymentId, String actor, String reason) {
-        throw new UnsupportedOperationException("release is not implemented yet");
+        Hold found = store.findHoldByPayment(paymentId).orElseThrow(
+                () -> ApiException.notFound("HOLD_NOT_FOUND", "No hold for payment " + paymentId));
+        store.inLockedWallet(found.walletId(), () -> {
+            Hold hold = store.findHoldByPayment(paymentId).orElseThrow(
+                    () -> ApiException.notFound("HOLD_NOT_FOUND", "No hold for payment " + paymentId));
+            if (hold.status() == HoldStatus.RELEASED) {
+                return null;
+            }
+            if (hold.status() == HoldStatus.CAPTURED) {
+                throw ApiException.conflict("HOLD_CAPTURED", "The hold of payment " + paymentId
+                        + " was already captured");
+            }
+            appendEntry(hold.walletId(), paymentId, null, Bucket.HELD, EntryType.RELEASE, hold.amount().negate(),
+                    reason, null, null, actor);
+            appendEntry(hold.walletId(), paymentId, null, Bucket.AVAILABLE, EntryType.RELEASE, hold.amount(),
+                    reason, null, null, actor);
+            store.updateHold(hold.id(), HoldStatus.RELEASED, clock.instant());
+            return null;
+        });
     }
 
     @Override
