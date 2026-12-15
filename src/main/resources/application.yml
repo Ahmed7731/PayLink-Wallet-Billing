@@ -5,12 +5,19 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:paylink}
     username: ${DB_USER:paylink}
     password: ${DB_PASSWORD:paylink_dev_password}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: none
   flyway:
     enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:paylink}
+    password: ${RABBITMQ_PASSWORD:paylink_dev_password}
 
 management:
   endpoints:
