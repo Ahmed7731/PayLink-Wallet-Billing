@@ -24,3 +24,8 @@ management:
     web:
       exposure:
         include: health,info
+paylink:
+  notifications:
+    max-retries: 3
+    retry-delay: PT1M
+    poll-interval-ms: 30000
