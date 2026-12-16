@@ -28,6 +28,8 @@
 | 2026-11-22 | Ahmed Hassan | Requirements | Instinct (Private Beta) | See Prompt 1 below: request summary for FR-10 to FR-18 user stories. | Nine stories covering deduplication, allowed states, holds, timeouts, callbacks, adapters, fees, commission and limits. Unspecified fee/limit, rounding and retry details are labelled proposed decisions rather than official rules. | Fixed: self-review checked the draft against sections 2.5 and 3.2, preserving Unknown funds and the original Must/Should priorities; unspecified details remain labelled proposed decisions. |
 | 2026-11-22 | Ahmed Hassan | Design | Instinct (Private Beta) | See Prompt 2 below: request summary for the pay-bill and failed-payment-refund sequence diagrams. | PlantUML sources show inquiry/quote, atomic hold, success/refusal/Unknown, delayed callback deduplication and a once-only ledger release before Refunded. Study notes explain the money example and questions for the TA. | Fixed: self-review kept Completed terminal, separated optional FR-27, and clarified that notification failure cannot undo a committed financial outcome. |
 | 2026-11-22 | Ahmed Hassan | Review preparation | Instinct (Private Beta) | See Prompt 3 below: actual follow-up request to complete the remaining items. | Prepared the documentation branch for teammate review, checked the log against the real drafting history, and kept unresolved decisions and personal review status visible. | Accepted: the follow-up was used to prepare the documentation branch and reconcile the log with the drafting history. This does not claim that Ahmed studied or approved the technical choices. |
+| 2026-12-15 | Mahmoud Sultan | Pattern note: Observer | Claude (Sonnet 5.5) | Prompt 1 below: refactoring `PaymentService.complete` to apply the Observer pattern with explicit constraints and trade-offs. | A refactored Observer structure (`PaymentEvent`, `PaymentObserver`, `PaymentEventPublisher`, `NotificationObserver`) and a short trade-offs summary. | Fixed: kept the core decoupling structure, but addressed key gaps in the final code—separating per-channel delivery so an SMS failure does not block push, switching to `CopyOnWriteArrayList` instead of `ArrayList`, adding duplicate-event protection (`DuplicateEventTest`) and retry tracking (`RetryPolicy`), and flagging post-commit event publishing for the team. |
+| 2026-12-16 | Mahmoud Sultan | Notifications: email channel | Claude (Sonnet 5.5) | Prompt 2 below: extending the Observer notification flow to support email templates alongside SMS and push using a strict TDD cycle. | An email channel implementation structured across three TDD commits: failing tests first, email templates and channel wiring, and a final cleanup. | Fixed: the initial green implementation broke an existing test (`NotificationTemplateTest`) that explicitly asserted no email template existed. Updated the outdated assertion to match the new specification and made email dispatch conditional on a configured email provider so existing SMS/push setups remain unaffected. |
 ## Full prompts
 
 ### Ahmed Mansour
@@ -248,6 +250,32 @@ Is everything fine, should I upload?
 Question 4:
 
 Then fix all of this and give me the final version.
+
+### Prompt 3
+
+```text
+Role: You are a senior Java developer refactoring a payment service.
+
+Context: PayLink is a Spring Boot bill-payment backend. When a payment reaches Completed or Failed,
+the customer must get an SMS and a push message. The code below calls both providers directly.
+
+Constraints:
+- Apply the Observer pattern.
+- A failing provider must never roll back or fail the payment.
+- No message is sent while a payment is Unknown.
+- The payment code must not know which observers exist.
+
+Output: the refactored code, key edge cases to watch for, and one short paragraph on the trade-offs.
+```
+
+### Prompt 4
+
+Context: PayLink Phase 2 (`Notifications` module).
+
+Now that SMS and push notifications are decoupled via the Observer pattern, help me extend the module to support the email channel as well:
+- Follow a clean 3-step TDD cycle (failing tests first, minimal implementation, then cleanup).
+- Add email templates and wire the email channel without breaking existing SMS/push behavior when no email provider is configured.
+- Highlight any existing unit tests or assumptions that might conflict with adding the new channel so I can review and update them cleanly.
 
 ### Mark Emad
 
