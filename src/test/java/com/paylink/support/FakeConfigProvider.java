@@ -19,6 +19,15 @@ public class FakeConfigProvider implements ConfigProvider {
         values.put("velocity.max_payments", "5");
         values.put("velocity.window_seconds", "60");
         values.put("velocity.block_minutes", "10");
+        values.put("fee.fixed.amount", "2.50");
+        values.put("fee.percent.rate", "0.0150");
+        values.put("fee.percent.min", "1.00");
+        values.put("fee.tier.threshold", "200.00");
+        values.put("fee.tier.low", "2.00");
+        values.put("fee.tier.high", "4.00");
+        values.put("commission.rate", "0.40");
+        values.put("biller.timeout_seconds", "10");
+        values.put("inquiry.validity_minutes", "10");
     }
 
     public void set(String key, String value) {
@@ -34,3 +43,4 @@ public class FakeConfigProvider implements ConfigProvider {
         return value;
     }
 }
+
