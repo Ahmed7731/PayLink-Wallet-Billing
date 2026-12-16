@@ -12,7 +12,7 @@ public class NotificationTemplates {
         this.templates = List.copyOf(templates);
     }
 
-    /** Default texts for SMS and push (FR-22). */
+    /** Default texts for SMS, push and email (FR-22). */
     public static NotificationTemplates defaults() {
         return new NotificationTemplates(List.of(
                 new NotificationTemplate("SMS_COMPLETED", Channel.SMS, PaymentEventType.COMPLETED,
@@ -22,7 +22,13 @@ public class NotificationTemplates {
                 new NotificationTemplate("SMS_FAILED", Channel.SMS, PaymentEventType.FAILED,
                         "PayLink: your payment of {amount} EGP failed. Reason: {reason}"),
                 new NotificationTemplate("PUSH_FAILED", Channel.PUSH, PaymentEventType.FAILED,
-                        "Payment failed: {amount} EGP. Reason: {reason}")));
+                        "Payment failed: {amount} EGP. Reason: {reason}"),
+                new NotificationTemplate("EMAIL_COMPLETED", Channel.EMAIL, PaymentEventType.COMPLETED,
+                        "PayLink payment confirmation: your payment of {amount} EGP is complete. "
+                                + "Total charged: {total} EGP."),
+                new NotificationTemplate("EMAIL_FAILED", Channel.EMAIL, PaymentEventType.FAILED,
+                        "PayLink payment failed: your payment of {amount} EGP did not go through. "
+                                + "Reason: {reason}")));
     }
 
     public Optional<NotificationTemplate> find(Channel channel, PaymentEventType type) {

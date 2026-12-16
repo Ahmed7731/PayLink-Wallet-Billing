@@ -2,6 +2,7 @@ package com.paylink.notifications.domain;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -46,7 +47,7 @@ public class NotificationService implements PaymentObserver {
 
     @Override
     public void onPaymentEvent(PaymentEvent event) {
-        for (Channel channel : CUSTOMER_CHANNELS) {
+        for (Channel channel : channelsToNotify()) {
             Optional<NotificationTemplate> template = templates.find(channel, event.type());
             if (template.isEmpty() || alreadyNotified(event, channel)) {
                 continue;
@@ -74,6 +75,15 @@ public class NotificationService implements PaymentObserver {
             }
         }
         return retried;
+    }
+
+    /** SMS and push always; email only when an email provider is configured. */
+    private List<Channel> channelsToNotify() {
+        List<Channel> channels = new ArrayList<>(CUSTOMER_CHANNELS);
+        if (senders.containsKey(Channel.EMAIL)) {
+            channels.add(Channel.EMAIL);
+        }
+        return channels;
     }
 
     private boolean alreadyNotified(PaymentEvent event, Channel channel) {

@@ -30,13 +30,14 @@ class NotificationTemplateTest {
     }
 
     @Test
-    void defaultTemplatesExistForSmsAndPushOnBothResults() {
+    void defaultTemplatesExistForSmsPushAndEmailOnBothResults() {
         NotificationTemplates templates = NotificationTemplates.defaults();
 
         assertTrue(templates.find(Channel.SMS, PaymentEventType.COMPLETED).isPresent());
         assertTrue(templates.find(Channel.PUSH, PaymentEventType.COMPLETED).isPresent());
         assertTrue(templates.find(Channel.SMS, PaymentEventType.FAILED).isPresent());
         assertTrue(templates.find(Channel.PUSH, PaymentEventType.FAILED).isPresent());
-        assertTrue(templates.find(Channel.EMAIL, PaymentEventType.COMPLETED).isEmpty());
+        assertTrue(templates.find(Channel.EMAIL, PaymentEventType.COMPLETED).isPresent());
+        assertTrue(templates.find(Channel.EMAIL, PaymentEventType.FAILED).isPresent());
     }
 }
