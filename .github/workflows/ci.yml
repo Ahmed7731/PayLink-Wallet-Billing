@@ -68,7 +68,7 @@ jobs:
         run: docker compose up -d --build
 
       - name: Wait for the health check
-        run: scripts/health-check.sh
+        run: bash scripts/health-check.sh
 
       - name: Show logs if something failed
         if: failure()
@@ -90,4 +90,4 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Deploy the full stack, check health, roll back on failure
-        run: scripts/deploy.sh
+        run: bash scripts/deploy.sh
