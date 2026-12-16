@@ -12,5 +12,5 @@ fi
 
 docker tag "$IMAGE:previous" "$IMAGE:current"
 docker compose up -d --no-build app
-scripts/health-check.sh
+bash scripts/health-check.sh
 echo "Rolled back to the previous image."

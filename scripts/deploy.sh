@@ -17,11 +17,11 @@ fi
 docker compose up -d --build
 
 # 3. Health check. If it fails, roll back.
-if scripts/health-check.sh; then
+if bash scripts/health-check.sh; then
   echo "Deployment succeeded: $(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 else
   echo "Health check failed. Rolling back." >&2
   docker compose logs --tail=100 app || true
-  scripts/rollback.sh
+  bash scripts/rollback.sh
   exit 1
 fi
