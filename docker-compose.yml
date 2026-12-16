@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16-alpine
+    image: public.ecr.aws/docker/library/postgres:16-alpine
     environment:
       POSTGRES_DB: ${DB_NAME:-paylink}
       POSTGRES_USER: ${DB_USER:-paylink}
@@ -16,7 +16,7 @@ services:
       retries: 10
 
   broker:
-    image: rabbitmq:3.13-management-alpine
+    image: public.ecr.aws/docker/library/rabbitmq:3.13-management-alpine
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-paylink}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-paylink_dev_password}
