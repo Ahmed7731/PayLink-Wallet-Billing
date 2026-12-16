@@ -2,7 +2,6 @@ package com.paylink.notifications.domain;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -23,6 +22,7 @@ public class NotificationService implements PaymentObserver {
     private final NotificationTemplates templates;
     private final Clock clock;
     private final RetryPolicy retryPolicy;
+    private final List<Channel> channels;
 
     public NotificationService(
             NotificationRepository repository,
@@ -43,11 +43,12 @@ public class NotificationService implements PaymentObserver {
         this.templates = templates;
         this.clock = clock;
         this.retryPolicy = retryPolicy;
+        this.channels = channelsFor(this.senders);
     }
 
     @Override
     public void onPaymentEvent(PaymentEvent event) {
-        for (Channel channel : channelsToNotify()) {
+        for (Channel channel : channels) {
             Optional<NotificationTemplate> template = templates.find(channel, event.type());
             if (template.isEmpty() || alreadyNotified(event, channel)) {
                 continue;
@@ -78,12 +79,10 @@ public class NotificationService implements PaymentObserver {
     }
 
     /** SMS and push always; email only when an email provider is configured. */
-    private List<Channel> channelsToNotify() {
-        List<Channel> channels = new ArrayList<>(CUSTOMER_CHANNELS);
-        if (senders.containsKey(Channel.EMAIL)) {
-            channels.add(Channel.EMAIL);
-        }
-        return channels;
+    private static List<Channel> channelsFor(Map<Channel, NotificationSender> senders) {
+        return senders.containsKey(Channel.EMAIL)
+                ? List.of(Channel.SMS, Channel.PUSH, Channel.EMAIL)
+                : CUSTOMER_CHANNELS;
     }
 
     private boolean alreadyNotified(PaymentEvent event, Channel channel) {
