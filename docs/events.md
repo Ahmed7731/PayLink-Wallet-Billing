@@ -41,3 +41,33 @@ Publish an event only after the database transaction has been committed.
   the second copy, for example by checking that the notification for this payment and event already exists.
 - A listener must not call back into the module that sent the event inside the same transaction.
 - To add an event: add a record in `com.paylink.common.events`, add a row to this page, and tell the listeners.
+
+## Broker topology
+
+Defined in `com.paylink.common.events.broker.BrokerTopology` and declared when the application starts
+(`BrokerConfiguration`).
+
+| Name | Kind | Receives |
+|---|---|---|
+| `paylink.events` | topic exchange | every event. The routing key is the event type. |
+| `paylink.notifications` | queue of the Notifications module | `PaymentCompleted`, `PaymentFailed`, `PaymentUnknown`, `PaymentRefunded` |
+| `paylink.reconciliation` | queue of the Reconciliation module | `SettlementFileReceived` |
+| `paylink.events.dlx` and `paylink.dead-letters` | dead-letter exchange and queue | messages that a listener refused after 3 tries |
+
+How events get there: a module calls `EventPublisher.publish(event)`. `SpringEventPublisher` publishes it inside the
+application and `RabbitEventForwarder` sends it to the broker after the database transaction has been committed
+(or at once when there is no transaction). If the broker is down the error is logged and the payment is not affected,
+but the event is lost until an outbox table is added (ADR 0004).
+
+How to listen (Notifications and Reconciliation):
+
+```java
+@RabbitListener(queues = BrokerTopology.NOTIFICATIONS_QUEUE)
+public void onPaymentEvent(PaymentCompleted event) { ... }
+```
+
+A listener method takes one event class as its parameter. Messages are JSON, and only classes of the package
+`com.paylink.common.events` are accepted. A listener that throws is retried 3 times (`application.yml`) and then
+the message goes to the dead-letter queue. Management page of the broker: `http://localhost:15672`
+(user `paylink`, password `paylink_dev_password`).
+
