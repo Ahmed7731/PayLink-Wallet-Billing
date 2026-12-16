@@ -15,7 +15,6 @@ import com.paylink.common.ApiException;
 import com.paylink.common.Money;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.client.RestClient;
 
 class BillerMockContractTest {
 
@@ -55,7 +54,7 @@ class BillerMockContractTest {
     }
 
     @Test
-    void topUpNetAcceptsAndStatusAcceptsBillerReference() {
+    void topUpNetAcceptsAndStatusAcceptsBillerReference() throws Exception {
         TopUpNetMockController mock = new TopUpNetMockController();
         Map<String, Object> topup = mock.topup(
                 new BillerRequest("PAY-TU-1", "K-TU-1", Money.of("100.00"), "TU", null));

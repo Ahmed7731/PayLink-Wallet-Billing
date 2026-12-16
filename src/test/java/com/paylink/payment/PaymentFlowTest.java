@@ -19,7 +19,7 @@ import com.paylink.payment.api.PaymentTransitionView;
 import com.paylink.payment.api.PaymentView;
 import com.paylink.payment.api.RefundRequestView;
 import com.paylink.payment.api.RefundStatus;
-import com.paylink.payment.application.BillerOutcome;
+import com.paylink.payment.api.BillerOutcome;
 import com.paylink.support.PaymentFixture;
 import java.time.Duration;
 import java.util.List;

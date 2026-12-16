@@ -84,7 +84,7 @@ once per payment by the unique row in `commission` (FR-17).
 ## The mock billers
 
 `MockBillerGateway` stands in for the three billers until the Biller Integration module provides the adapters. It
-implements `com.paylink.payment.application.BillerGateway`, which is the seam: the real adapters implement the same
+implements `com.paylink.payment.api.BillerGateway`, which is the seam: the real adapters implement the same
 interface and the payment module does not change (FR-15, NFR-4).
 
 | What the customer types | What the mock does |

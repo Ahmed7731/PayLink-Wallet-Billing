@@ -12,10 +12,7 @@ import com.paylink.billercatalog.web.AdminBillerController;
 import com.paylink.billercatalog.web.BillerCatalogController;
 import com.paylink.common.Money;
 import com.paylink.fees.web.FeeQuoteController;
-import com.paylink.payment.api.PaymentStatus;
-import com.paylink.payment.api.PaymentView;
-import com.paylink.payment.api.RefundRequestView;
-import com.paylink.payment.api.RefundStatus;
+import com.paylink.payment.api.*;
 import com.paylink.payment.web.InquiryController;
 import com.paylink.payment.web.PaymentController;
 import com.paylink.payment.web.RefundController;
@@ -105,7 +102,7 @@ class PaymentControllersTest {
 
     @Test
     void aLateCallbackThroughTheControllerCompletesAnUnknownPayment() {
-        fixture.billers.paymentOutcome = com.paylink.payment.application.BillerOutcome.UNKNOWN;
+        fixture.billers.paymentOutcome = BillerOutcome.UNKNOWN;
         String reference = inquiries.inquire(new InquiryController.InquiryRequest(sara.id(), service.id(),
                 Map.of("meterNumber", "12345678"), null), "sara").inquiryReference();
         PaymentView unknown = payments.pay(new PaymentController.PayRequest(sara.id(), null, reference), "key-1",

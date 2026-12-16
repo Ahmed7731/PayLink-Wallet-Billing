@@ -1,25 +1,20 @@
 package com.paylink.biller.application;
 
-import com.paylink.biller.api.BillerAdapter;
-import com.paylink.biller.api.BillerOutcome;
-import com.paylink.biller.api.PaymentResult;
 import com.paylink.biller.api.RetryCommand;
-import com.paylink.biller.payments.api.PaymentStateService;
+import com.paylink.common.ApiException;
+import com.paylink.payment.api.PaymentService;
+import com.paylink.payment.api.PaymentStatus;
+import com.paylink.payment.api.PaymentView;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * One scheduled status re-query for an Unknown payment (FR-13).
- * attemptNumber is 1, 2 or 3 for the 1, 5 and 15 minute retries.
- */
+/** One scheduled status re-query for an Unknown payment (FR-13, Command pattern). */
 public class StatusQueryRetry implements RetryCommand {
 
     private final UUID paymentId;
-    private final String billerReference;
     private final int attemptNumber;
     private final Instant scheduledAt;
-    private final BillerAdapter adapter;
-    private final PaymentStateService paymentStateService;
+    private final PaymentService paymentService;
     private final StatusQueryRetryRecorder recorder;
 
     private Instant executedAt;
@@ -27,42 +22,35 @@ public class StatusQueryRetry implements RetryCommand {
 
     public StatusQueryRetry(
             UUID paymentId,
-            String billerReference,
             int attemptNumber,
             Instant scheduledAt,
-            BillerAdapter adapter,
-            PaymentStateService paymentStateService,
+            PaymentService paymentService,
             StatusQueryRetryRecorder recorder) {
         this.paymentId = paymentId;
-        this.billerReference = billerReference;
         this.attemptNumber = attemptNumber;
         this.scheduledAt = scheduledAt;
-        this.adapter = adapter;
-        this.paymentStateService = paymentStateService;
+        this.paymentService = paymentService;
         this.recorder = recorder;
     }
 
     @Override
     public void execute() {
-        // Stop remaining retries if the payment already reached a final state.
-        if (!paymentStateService.isUnknown(paymentId)) {
-            return;
+        try {
+            PaymentView current = paymentService.getPayment(paymentId);
+            if (current.status() != PaymentStatus.UNKNOWN) {
+                return;
+            }
+            PaymentView updated = paymentService.queryStatus(paymentId, "system-retry-" + attemptNumber);
+            this.result = updated.status().name();
+        } catch (ApiException e) {
+            this.result = "IGNORED_" + e.code();
+        } catch (RuntimeException e) {
+            this.result = "ERROR";
         }
-
-        PaymentResult outcome = adapter.queryStatus(billerReference);
         this.executedAt = Instant.now();
-        this.result = outcome.outcome().name();
-
         if (recorder != null) {
             recorder.record(paymentId, attemptNumber, scheduledAt, executedAt, result);
         }
-
-        if (outcome.outcome() == BillerOutcome.CONFIRMED
-                || outcome.outcome() == BillerOutcome.REFUSED) {
-            paymentStateService.applyBillerOutcome(
-                    paymentId, outcome.outcome(), billerReference, outcome.reason());
-        }
-        // UNKNOWN: stay Unknown; next retry or reconciliation handles it.
     }
 
     public int attemptNumber() {

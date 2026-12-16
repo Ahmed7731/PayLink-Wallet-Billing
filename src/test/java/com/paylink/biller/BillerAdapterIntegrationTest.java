@@ -62,7 +62,7 @@ class BillerAdapterIntegrationTest {
         server.createContext("/mock/electroco/pay", ex ->
                 writeJson(ex, toJson(safeElectroPay(readBillerRequest(ex)))));
         server.createContext("/mock/electroco/status", ex ->
-                writeJson(ex, toJson(electro.status(readJsonStringMap(ex)))));
+                writeJson(ex, toJson(safeElectroStatus(readJsonStringMap(ex)))));
 
         server.createContext("/mock/aquaco/inquiry", ex ->
                 writeXml(ex, safeAquaInquiry(readString(ex))));
@@ -72,9 +72,9 @@ class BillerAdapterIntegrationTest {
                 writeXml(ex, safeAquaStatus(readString(ex))));
 
         server.createContext("/mock/topupnet/topup", ex ->
-                writeJson(ex, toJson(topup.topup(readBillerRequest(ex)))));
+                writeJson(ex, toJson(safeTopup(readBillerRequest(ex)))));
         server.createContext("/mock/topupnet/status", ex ->
-                writeJson(ex, toJson(topup.status(readJsonStringMap(ex)))));
+                writeJson(ex, toJson(safeTopupStatus(readJsonStringMap(ex)))));
 
         server.start();
         baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
@@ -164,6 +164,15 @@ class BillerAdapterIntegrationTest {
         }
     }
 
+    private static Map<String, Object> safeElectroStatus(Map<String, String> body) {
+        try {
+            return electro.status(body);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Map.of("status", "unknown");
+        }
+    }
+
     private static String safeAquaInquiry(String xml) {
         try {
             return aqua.inquiry(xml);
@@ -183,9 +192,31 @@ class BillerAdapterIntegrationTest {
     }
 
     private static String safeAquaStatus(String xml) {
-        return aqua.status(xml);
+        try {
+            return aqua.status(xml);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "<aqua:Fault><aqua:ErrorCode>ERR_INTERRUPTED</aqua:ErrorCode></aqua:Fault>";
+        }
     }
 
+    private static Map<String, Object> safeTopup(BillerRequest req) {
+        try {
+            return topup.topup(req);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Map.of("errorCode", "ERR_INTERRUPTED");
+        }
+    }
+
+    private static Map<String, Object> safeTopupStatus(Map<String, String> body) {
+        try {
+            return topup.status(body);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Map.of("status", "unknown");
+        }
+    }
     private static String toJson(Object value) {
         if (value instanceof Map<?, ?> map) {
             StringBuilder sb = new StringBuilder("{");

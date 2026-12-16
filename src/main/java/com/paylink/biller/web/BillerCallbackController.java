@@ -1,8 +1,17 @@
 package com.paylink.biller.web;
 
+import com.paylink.biller.api.BillerOutcome;
 import com.paylink.biller.api.CallbackPayload;
+import com.paylink.biller.api.PaymentResult;
 import com.paylink.biller.application.TopUpNetAdapter;
+import com.paylink.common.ApiException;
+import com.paylink.payment.api.BillerCallbackCommand;
+import com.paylink.payment.api.PaymentService;
+import com.paylink.payment.api.PaymentView;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -12,19 +21,23 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Receives TopUpNet callbacks (FR-14).
- * Verifies X-Mock-Secret (A5), checks duplicates by eventId, and records applied events
- * in biller_callback_event (V6). Duplicate events are ignored and returned as
- * IGNORED_DUPLICATE without a second financial effect (hard case 6).
+ * Verifies X-Mock-Secret (A5), deduplicates by eventId in biller_callback_event (V6),
+ * and delegates the payment state change to PaymentService.applyCallback.
  */
 @RestController
 @RequestMapping("/api/billers/topupnet")
 public class BillerCallbackController {
 
     private final TopUpNetAdapter topUpNetAdapter;
+    private final PaymentService paymentService;
     private final JdbcTemplate jdbc;
 
-    public BillerCallbackController(TopUpNetAdapter topUpNetAdapter, JdbcTemplate jdbc) {
+    public BillerCallbackController(
+            TopUpNetAdapter topUpNetAdapter,
+            PaymentService paymentService,
+            JdbcTemplate jdbc) {
         this.topUpNetAdapter = topUpNetAdapter;
+        this.paymentService = paymentService;
         this.jdbc = jdbc;
     }
 
@@ -43,19 +56,20 @@ public class BillerCallbackController {
                 : (body.get("billerReference") == null ? "" : String.valueOf(body.get("billerReference")));
         String paymentRef = body.get("paymentReference") == null
                 ? "" : String.valueOf(body.get("paymentReference"));
-        String outcome = body.get("status") == null ? "" : String.valueOf(body.get("status"));
+        String outcomeRaw = body.get("status") == null ? "" : String.valueOf(body.get("status"));
         String reason = body.get("reason") == null ? null : String.valueOf(body.get("reason"));
 
         if (eventId == null || eventId.isBlank() || billerRef == null || billerRef.isBlank()) {
             return Map.of("ok", false, "status", "IGNORED_INVALID");
         }
 
-        CallbackPayload payload = new CallbackPayload(eventId, billerRef, paymentRef, outcome, reason, secret);
+        CallbackPayload payload = new CallbackPayload(eventId, billerRef, paymentRef, outcomeRaw, reason, secret);
+        PaymentResult verified = topUpNetAdapter.handleCallback(payload);
 
-        // 1. Verify secret and normalize the outcome before any state or DB write.
-        topUpNetAdapter.handleCallback(payload);
+        if (verified.outcome() == BillerOutcome.UNKNOWN) {
+            return Map.of("ok", false, "status", "IGNORED_INVALID");
+        }
 
-        // 2. Duplicate check by unique eventId. Duplicates have no financial effect.
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM biller_callback_event WHERE event_id = ?",
                 Integer.class, eventId);
@@ -63,12 +77,41 @@ public class BillerCallbackController {
             return Map.of("ok", true, "status", "IGNORED_DUPLICATE");
         }
 
-        // 3. Persist the applied event (received_at uses the DB default).
-        jdbc.update(
-                "INSERT INTO biller_callback_event (event_id, biller_reference, outcome, status) "
-                        + "VALUES (?, ?, ?, ?)",
-                eventId, billerRef, outcome, "APPLIED");
+        String outcome = verified.outcome() == BillerOutcome.CONFIRMED ? "CONFIRMED" : "REFUSED";
 
-        return Map.of("ok", true, "status", "APPLIED");
+        List<String> statuses = jdbc.queryForList(
+                "SELECT status FROM payment WHERE biller_reference = ? ORDER BY created_at DESC LIMIT 1",
+                String.class, billerRef);
+        boolean wasOpen = !statuses.isEmpty()
+                && ("SENT_TO_BILLER".equals(statuses.get(0)) || "UNKNOWN".equals(statuses.get(0)));
+
+        PaymentView view;
+        try {
+            view = paymentService.applyCallback(
+                    new BillerCallbackCommand(billerRef, eventId, outcome, reason));
+        } catch (ApiException e) {
+            if ("CALLBACK_NOT_MATCHED".equals(e.code())) {
+                insertEvent(null, eventId, billerRef, outcome, "RECEIVED");
+            }
+            throw e;
+        }
+
+        String eventStatus = wasOpen ? "APPLIED" : "IGNORED_DUPLICATE";
+        try {
+            insertEvent(view.id(), eventId, billerRef, outcome, eventStatus);
+        } catch (DuplicateKeyException e) {
+            return Map.of("ok", true, "status", "IGNORED_DUPLICATE");
+        }
+
+        return Map.of("ok", true, "status", eventStatus, "paymentId", view.id());
+    }
+
+    private void insertEvent(UUID paymentId, String eventId, String billerRef,
+                             String outcome, String status) {
+        jdbc.update(
+                "INSERT INTO biller_callback_event "
+                        + "(payment_id, event_id, biller_reference, outcome, status) "
+                        + "VALUES (?, ?, ?, ?, ?)",
+                paymentId, eventId, billerRef, outcome, status);
     }
 }

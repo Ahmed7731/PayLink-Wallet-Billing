@@ -32,7 +32,11 @@ public class AquaCoAdapter implements BillerAdapter {
 
     @Override
     public InquiryResult inquiry(Map<String, String> customerInput) {
-        String account = customerInput.getOrDefault("AccountNumber", "");
+        String account = customerInput.entrySet().stream()
+                .filter(e -> e.getKey().equalsIgnoreCase("AccountNumber"))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElse("");
         String body = "<aqua:InquiryRequest xmlns:aqua=\"urn:aquaco:v1\">"
                 + "<aqua:AccountNumber>" + account + "</aqua:AccountNumber>"
                 + "</aqua:InquiryRequest>";

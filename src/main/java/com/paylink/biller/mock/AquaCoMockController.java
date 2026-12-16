@@ -2,6 +2,7 @@ package com.paylink.biller.mock;
 
 import com.paylink.common.Money;
 import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -34,17 +35,21 @@ public class AquaCoMockController {
 
     @PostMapping("/__control/fault")
     public Map<String, Object> setFault(@RequestBody Map<String, Object> body) {
-        String m = String.valueOf(body.getOrDefault("mode", "normal")).toUpperCase();
+        String m = String.valueOf(body.getOrDefault("mode", "normal")).toUpperCase(Locale.ROOT);
         int delay = ((Number) body.getOrDefault("delayMs", 0)).intValue();
         String code = String.valueOf(body.getOrDefault("errorCode", "ERR_MOCK_FAULT"));
         int count = ((Number) body.getOrDefault("count", 1)).intValue();
-        state.set(MockFaultState.Mode.valueOf(m), delay, code, count);
+        String target = String.valueOf(body.getOrDefault("target", "both"));
+        state.set(MockFaultState.Mode.valueOf(m), delay, code, count, target);
         return Map.of("ok", true);
     }
 
     @GetMapping("/__control/state")
     public Map<String, Object> state() {
-        return Map.of("mode", state.mode().name().toLowerCase());
+        return Map.of(
+                "mode", state.mode().name().toLowerCase(Locale.ROOT),
+                "target", state.target(),
+                "count", state.count());
     }
 
     @PostMapping("/__control/reset")
@@ -56,13 +61,16 @@ public class AquaCoMockController {
     @PostMapping(value = "/inquiry", produces = MediaType.APPLICATION_XML_VALUE)
     public String inquiry(@RequestBody String xml) throws InterruptedException {
         Thread.sleep(2000);
-        MockFaultState.Mode mode = state.applyToNextRequest();
-        if (mode == MockFaultState.Mode.TIMEOUT) {
+        MockFaultState.AppliedFault fault = state.applyToRequest("inquiry");
+        if (fault.mode() == MockFaultState.Mode.TIMEOUT) {
             Thread.sleep(11_000);
             return fault("ERR_TIMEOUT");
         }
-        if (mode == MockFaultState.Mode.ERROR) {
-            return fault(state.errorCode());
+        if (fault.mode() == MockFaultState.Mode.DELAY) {
+            Thread.sleep(fault.delayMs());
+        }
+        if (fault.mode() == MockFaultState.Mode.ERROR) {
+            return fault(fault.errorCode());
         }
         String account = match(ACCOUNT, xml);
         if (account == null || account.isBlank()) {
@@ -82,16 +90,19 @@ public class AquaCoMockController {
     @PostMapping(value = "/pay", produces = MediaType.APPLICATION_XML_VALUE)
     public String pay(@RequestBody String xml) throws InterruptedException {
         Thread.sleep(3000);
-        MockFaultState.Mode mode = state.applyToNextRequest();
-        if (mode == MockFaultState.Mode.TIMEOUT) {
+        MockFaultState.AppliedFault fault = state.applyToRequest("pay");
+        if (fault.mode() == MockFaultState.Mode.TIMEOUT) {
             Thread.sleep(11_000);
             return fault("ERR_TIMEOUT");
         }
-        if (mode == MockFaultState.Mode.ERROR) {
-            return fault(state.errorCode());
+        if (fault.mode() == MockFaultState.Mode.DELAY) {
+            Thread.sleep(fault.delayMs());
         }
-        if (mode == MockFaultState.Mode.REFUSE) {
-            return refused(state.errorCode(), "mock refusal");
+        if (fault.mode() == MockFaultState.Mode.ERROR) {
+            return fault(fault.errorCode());
+        }
+        if (fault.mode() == MockFaultState.Mode.REFUSE) {
+            return refused(fault.errorCode(), "mock refusal");
         }
 
         String billId = match(BILL_ID, xml);
@@ -122,15 +133,18 @@ public class AquaCoMockController {
     }
 
     @PostMapping(value = "/status", produces = MediaType.APPLICATION_XML_VALUE)
-    public String status(@RequestBody String xml) {
-        MockFaultState.Mode mode = state.applyToNextRequest();
-        if (mode == MockFaultState.Mode.TIMEOUT) {
+    public String status(@RequestBody String xml) throws InterruptedException {
+        MockFaultState.AppliedFault fault = state.applyToRequest("status");
+        if (fault.mode() == MockFaultState.Mode.TIMEOUT) {
             return XML_HEADER + "<aqua:StatusResponse xmlns:aqua=\"urn:aquaco:v1\">"
                     + "<aqua:Status>unknown</aqua:Status>"
                     + "</aqua:StatusResponse>";
         }
-        if (mode == MockFaultState.Mode.ERROR) {
-            return fault(state.errorCode());
+        if (fault.mode() == MockFaultState.Mode.DELAY) {
+            Thread.sleep(fault.delayMs());
+        }
+        if (fault.mode() == MockFaultState.Mode.ERROR) {
+            return fault(fault.errorCode());
         }
         String ref = match(BILLER_REF, xml);
         if (ref == null || ref.isBlank()) {

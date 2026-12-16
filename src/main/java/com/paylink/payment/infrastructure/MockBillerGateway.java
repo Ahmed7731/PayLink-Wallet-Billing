@@ -3,10 +3,10 @@ package com.paylink.payment.infrastructure;
 import com.paylink.billercatalog.api.BillerServiceView;
 import com.paylink.billercatalog.api.ServiceType;
 import com.paylink.common.Money;
-import com.paylink.payment.application.BillerAnswer;
-import com.paylink.payment.application.BillerGateway;
-import com.paylink.payment.application.BillerOutcome;
-import com.paylink.payment.application.InquiryAnswer;
+import com.paylink.payment.api.BillerAnswer;
+import com.paylink.payment.api.BillerGateway;
+import com.paylink.payment.api.BillerOutcome;
+import com.paylink.payment.api.InquiryAnswer;
 
 /**
  * A stand-in for the billers until the Biller Integration module of Mark Emad provides the real adapters

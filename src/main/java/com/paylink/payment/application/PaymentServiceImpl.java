@@ -20,8 +20,12 @@ import com.paylink.fees.api.FeeService;
 import com.paylink.fraud.api.FraudCheckService;
 import com.paylink.fraud.api.FraudContext;
 import com.paylink.fraud.api.FraudResult;
+import com.paylink.payment.api.BillerAnswer;
 import com.paylink.payment.api.BillerCallbackCommand;
+import com.paylink.payment.api.BillerGateway;
+import com.paylink.payment.api.BillerOutcome;
 import com.paylink.payment.api.InitiatePaymentCommand;
+import com.paylink.payment.api.InquiryAnswer;
 import com.paylink.payment.api.InquiryCommand;
 import com.paylink.payment.api.InquiryView;
 import com.paylink.payment.api.PaymentService;
@@ -370,7 +374,7 @@ public class PaymentServiceImpl implements PaymentService {
                 "Sent to " + service.billerCode() + " " + service.name());
         BillerAnswer answer;
         try {
-            answer = billers.pay(service, sent.reference(), inquiry.inputValues(), sent.totalAmount());
+            answer = billers.pay(service, sent.reference(), inquiry.inputValues(), sent.billAmount());
         } catch (RuntimeException e) {
             answer = new BillerAnswer(BillerOutcome.UNKNOWN, sent.reference(),
                     "The biller did not answer in time");
