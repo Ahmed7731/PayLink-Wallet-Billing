@@ -41,6 +41,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      broker:
+        condition: service_healthy
     environment:
       DB_HOST: db
       DB_PORT: 5432

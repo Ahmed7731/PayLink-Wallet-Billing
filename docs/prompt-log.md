@@ -30,6 +30,8 @@
 | 2026-11-22 | Ahmed Hassan | Review preparation | Instinct (Private Beta) | See Prompt 3 below: actual follow-up request to complete the remaining items. | Prepared the documentation branch for teammate review, checked the log against the real drafting history, and kept unresolved decisions and personal review status visible. | Accepted: the follow-up was used to prepare the documentation branch and reconcile the log with the drafting history. This does not claim that Ahmed studied or approved the technical choices. |
 | 2026-12-15 | Mahmoud Sultan | Pattern note: Observer | Claude (Sonnet 5.5) | Prompt 1 below: refactoring `PaymentService.complete` to apply the Observer pattern with explicit constraints and trade-offs. | A refactored Observer structure (`PaymentEvent`, `PaymentObserver`, `PaymentEventPublisher`, `NotificationObserver`) and a short trade-offs summary. | Fixed: kept the core decoupling structure, but addressed key gaps in the final code—separating per-channel delivery so an SMS failure does not block push, switching to `CopyOnWriteArrayList` instead of `ArrayList`, adding duplicate-event protection (`DuplicateEventTest`) and retry tracking (`RetryPolicy`), and flagging post-commit event publishing for the team. |
 | 2026-12-16 | Mahmoud Sultan | Notifications: email channel | Claude (Sonnet 5.5) | Prompt 2 below: extending the Observer notification flow to support email templates alongside SMS and push using a strict TDD cycle. | An email channel implementation structured across three TDD commits: failing tests first, email templates and channel wiring, and a final cleanup. | Fixed: the initial green implementation broke an existing test (`NotificationTemplateTest`) that explicitly asserted no email template existed. Updated the outdated assertion to match the new specification and made email dispatch conditional on a configured email provider so existing SMS/push setups remain unaffected. |
+| 2026-12-15 | Ahmed Hassan | Implementation (Phase 2) | Instinct (Private Beta) | See Prompt 4 below: build the Payments part of Phase 2 against migrations V3 and V4, the ADRs and issue #26, in the style of the accounts module. | Three packages (`payment`, `fees`, `billercatalog`), 85 unit tests on in-memory storage, the two pattern notes and a page for the endpoints. | Fixed: the tests found three real defects in the first version. A rejected payment lost its reason, the biller reference was only saved when a payment completed so a late callback could not find an Unknown payment, and the re-check before paying sent the old bill amount to the biller, which hid a changed bill. All three were fixed and the suite of 162 tests is green. |
+| 2026-12-15 | Ahmed Hassan | Documentation (Phase 2) | Instinct (Private Beta) | See Prompt 5 below: cover the whole checklist of issue #26 and the documentation items that belong to me. | The State and Strategy pattern notes, the pattern table, the OpenAPI annotations and a module page, and two rows of this log. | Rejected: the first plan added a new migration that seeded the three billers so the demo would have data. The migrations belong to the schema owner (ADR 0003), so it was dropped and the catalog is filled through the admin endpoints instead. |
 ## Full prompts
 
 ### Ahmed Mansour
@@ -461,6 +463,37 @@ Prepare the pay-bill and failed-payment-refund sequence diagrams from sections 2
 #### Prompt 3
 
 Complete my remaining items; I will study later.
+
+#### Prompt 4
+
+Role: You are a Java developer adding one module to an existing Spring Boot 3.5 project on Java 21.
+
+Context: PayLink is a bill-payment and wallet backend built by four students. My part is Payments: Payment
+Processing, Fees and Commissions, and the Biller Catalog. Accounts and Fraud are already finished by a teammate, and
+their tests pass. The migrations V3 and V4 already contain my tables, so the code has to match those columns exactly.
+
+Constraints:
+- Read CONTRIBUTING.md, docs/requirements.md (FR-6 to FR-9 are mine), docs/adr/0001 to 0004, especially ADR 0003 for
+  the data ownership, docs/modules/accounts-and-fraud.md and docs/patterns/README.md first.
+- Java only, no Python. Do not touch the accounts, fraud or common packages except to call their public API. Do not
+  change a migration.
+- Use the State pattern for the eight states of section 2.5 and the Strategy pattern for the four fees of section
+  2.6. One package per module with api, application, domain, infrastructure and web, like the accounts module.
+- Persist through JDBC stores with an in-memory version for the tests, like `JdbcWalletStore` and
+  `InMemoryWalletStore`. Tests on in-memory storage in the same style, covering the nine transitions, each fee
+  strategy, the idempotency replay, and the happy path plus one failure path of the flow.
+- Do not push to GitHub.
+
+Output: the new and changed files with their paths in the repository tree, and an honest report of what is done, what
+is not, and what could not be verified.
+
+#### Prompt 5
+
+Extend the work to the whole checklist of issue #26 and to the documentation that belongs to me: the State and
+Strategy notes in `docs/patterns/` written like `chain-of-responsibility.md`, the pattern table updated to point at
+them, the OpenAPI description of my endpoints in the form the repository already uses, and two new rows in
+`docs/prompt-log.md` for this phase. Still no change to a migration and nothing pushed to GitHub.
+
 
 
 
