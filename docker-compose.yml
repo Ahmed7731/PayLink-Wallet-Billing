@@ -28,30 +28,16 @@ services:
       interval: 10s
       timeout: 10s
       retries: 10
-    # PROPOSAL (needs agreement with the architecture lead): RabbitMQ as the broker for
-  # the event-driven Notifications and Reconciliation. Nothing connects to it yet.
-  rabbitmq:
-    image: rabbitmq:3.13-management-alpine
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-paylink}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-paylink_dev_password}
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
-      timeout: 10s
-      retries: 10
 
   # PLACEHOLDER: the mock billers (ElectroCo, AquaCo, TopUpNet) are added here by
   # their owner, one service each, for example:
   #   electroco-mock:
   #     build: ./mock-billers/electroco
   #     ports: ["9001:9001"]
+
   app:
     build: .
-     image: paylink-app:${APP_TAG:-current}
+    image: paylink-app:${APP_TAG:-current}
     depends_on:
       db:
         condition: service_healthy
@@ -65,8 +51,6 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER:-paylink}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-paylink_dev_password}
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
     ports:
       - "8080:8080"
 
