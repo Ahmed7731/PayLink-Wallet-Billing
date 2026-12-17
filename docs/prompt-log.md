@@ -293,6 +293,35 @@ These are the Docker files (Dockerfile and docker-compose.yml). When my friend m
 
 Then I pasted the output of the "Show logs if something failed" step from the failed docker job, with no extra words.
 
+### Prompt 7
+Role: You are a senior Java and Spring Boot test engineer troubleshooting Testcontainers and integration tests in GitHub Actions CI.
+Context: "PayLink" is a Spring Boot bill-payment backend tested with JUnit 5, Maven, and Testcontainers (PostgreSQL 16 and RabbitMQ 3.13). I attach the GitHub Actions failure log and the `src/test/java/com/paylink/hardcases` integration tests covering Hard Cases 1 to 6 (FR-10 duplicate payments, FR-12 concurrent wallet holds, biller timeout/refusal, SMS outage, and duplicate callbacks).
+Constraints:
+- Diagnose why Testcontainers fails to connect to the Docker daemon in CI without weakening or mocking out PostgreSQL or RabbitMQ.
+- Verify that every Hard Case test class (1 through 6) is discovered and executed by Maven Surefire.
+- Keep all tests deterministic and isolated using `AbstractIntegrationTest`.
+- Do not change production business rules to make tests pass.
+Output: the root cause of each CI issue, the exact configuration or filename fix, and the verification check to confirm all 200 tests pass in Actions.
+
+### Prompt 8
+Role: You are a QA lead auditing JaCoCo code coverage and preparing the Phase 2 test report for release sign-off.
+Context: "PayLink" enforces a minimum 70% line coverage rule on domain classes via the `coverage-check` execution in `pom.xml`. I attach `jacoco.csv` from GitHub Actions run `#265` (commit `99d9665`, 200 tests passed, 0 failed) and the current `docs/test-report.md` template.
+Constraints:
+- Calculate exact line coverage for every `*.domain` package (`accounts`, `billercatalog`, `fees`, `notifications`, `payment`) and overall line coverage directly from `jacoco.csv` without estimating.
+- Record the real CI run number, commit hash, and per-class status for Hard Cases 1 to 6.
+- Explicitly mark Hard Cases 7 and 8 and the NFR-2 load test as pending rather than fabricating results.
+- Preserve the existing TDD Red/Green/Refactor commit evidence section unchanged.
+Output: the completed `docs/test-report.md` ready to commit, with exact covered/total line counts and percentages.
+
+### Prompt 9
+Role: You are a performance test engineer writing a k6 load test for a bill-payment API under strict fraud and idempotency rules.
+Context: "PayLink" must sustain 100 payments per second for 60 seconds with fewer than 1% technical errors (NFR-2) against mock billers. I attach the placeholder `tests/load/pay-bill.js`, `tests/load/README.md`, and the controller/gateway/fraud source files (`InquiryController`, `PaymentController`, `AccountController`, `WalletController`, `MockBillerGateway`, `VelocityRule`, `DailyLimitRule`).
+Constraints:
+- Replace all placeholders with the real two-step payment flow (`POST /api/inquiries` then `POST /api/payments`) and the required `X-Idempotency-Key` and `X-Actor` headers.
+- Account for FR-19 (`VelocityRule`: max 5 payments per account in 60 seconds) and `DailyLimitRule` (5,000 EGP for BASIC accounts) by registering and funding enough distinct customers in `setup()` so valid load traffic is not rejected as fraud.
+- Generate biller input values that `MockBillerGateway` always confirms (avoiding `00000000` and values ending in `8` or `9`).
+- Keep the existing k6 `constant-arrival-rate` scenario (100 req/s for 60s) and error/check thresholds (`rate<0.01`, `rate>0.99`), and assert that each payment returns HTTP `201` with status `COMPLETED`.
+Output: the complete, runnable `tests/load/pay-bill.js` script and the exact command to execute it against the Docker Compose stack.
 
 ### Mark Emad
 
