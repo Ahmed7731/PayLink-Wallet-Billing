@@ -86,6 +86,7 @@ public class BillerCallbackController {
                 "SELECT COUNT(*) FROM biller_callback_event WHERE event_id = ?",
                 Integer.class, eventId);
         if (count != null && count > 0) {
+            logIgnoredDuplicate(eventId, billerRef, "Duplicate eventId already in biller_callback_event");
             return Map.of("ok", true, "status", "IGNORED_DUPLICATE");
         }
 
@@ -119,12 +120,19 @@ public class BillerCallbackController {
         try {
             insertEvent(view.id(), eventId, billerRef, outcome, eventStatus);
         } catch (DuplicateKeyException e) {
-        return Map.of("ok", true, "status", "IGNORED_DUPLICATE");
-    }
+            logIgnoredDuplicate(eventId, billerRef, "Duplicate eventId race on insert");
+            return Map.of("ok", true, "status", "IGNORED_DUPLICATE");
+        }
 
         return Map.of("ok", true, "status", eventStatus, "paymentId", view.id());
     }
 
+    private void logIgnoredDuplicate(String eventId, String billerRef, String reason) {
+        audit.record("BILLER", "topupnet-callback", "CALLBACK_IGNORED_DUPLICATE",
+                "biller_callback_event", eventId, reason + " for " + billerRef);
+        log.warn("Ignored duplicate TopUpNet callback eventId={} billerReference={} reason={}",
+                eventId, billerRef, reason);
+    }
 
     private void insertEvent(UUID paymentId, String eventId, String billerRef,
                              String outcome, String status) {
