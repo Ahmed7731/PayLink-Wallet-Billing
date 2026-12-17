@@ -37,7 +37,7 @@ public class NotificationConfig {
     }
 
     @Bean
-    public PaymentEventPublisher paymentEventPublisher() {
+        public PaymentEventPublisher notificationEventPublisher() {
         return new PaymentEventPublisher();
     }
 
