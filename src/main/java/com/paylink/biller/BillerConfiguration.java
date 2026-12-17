@@ -36,9 +36,11 @@ public class BillerConfiguration {
     public BillerAdapterFactory billerAdapterFactory(
             RestClient billerRestClient,
             TopUpNetAdapter topUpNetAdapter,
-            @Value("${paylink.biller.base-url:http://localhost:8080}") String baseUrl) {
+            @Value("${paylink.biller.base-url:http://localhost:8080}") String baseUrl,
+            @Value("${paylink.biller.electroco.signing-secret:electroco-v2-signing-secret}")
+            String electrocoSigningSecret) {
         return new BillerAdapterFactory(Map.of(
-                "ELECTROCO", new ElectroCoAdapter(baseUrl, billerRestClient),
+                "ELECTROCO", new ElectroCoAdapter(baseUrl, electrocoSigningSecret, billerRestClient),
                 "AQUACO", new AquaCoAdapter(baseUrl, billerRestClient),
                 "TOPUPNET", topUpNetAdapter
         ));

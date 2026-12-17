@@ -1,5 +1,6 @@
 package com.paylink.biller;
 
+import org.springframework.http.ResponseEntity;
 import com.paylink.biller.api.BillerRequest;
 import com.paylink.biller.mock.AquaCoMockController;
 import com.paylink.biller.mock.ElectroCoMockController;
@@ -15,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-
+import org.springframework.http.ResponseEntity;
 /**
  * Random-port HTTP server that routes requests to the three mock biller controllers.
  * Used by JUnit integration tests so they do not depend on port 8080 or a running Spring Boot app.
@@ -47,12 +48,21 @@ class MockBillerServer {
         });
         server.setExecutor(executor);
 
-        server.createContext("/mock/electroco/inquiry", ex ->
-                writeJson(ex, toJson(safeElectroInquiry(readJsonMap(ex)))));
-        server.createContext("/mock/electroco/pay", ex ->
-                writeJson(ex, toJson(safeElectroPay(readBillerRequest(ex)))));
-        server.createContext("/mock/electroco/status", ex ->
-                writeJson(ex, toJson(safeElectroStatus(readJsonMap(ex)))));
+        server.createContext("/mock/electroco/v2/inquiry", ex -> {
+            String raw = readString(ex);
+            String sig = ex.getRequestHeaders().getFirst("X-ElectroCo-Signature");
+            writeJsonResponse(ex, safeElectroInquiry(raw, sig));
+        });
+        server.createContext("/mock/electroco/v2/pay", ex -> {
+            String raw = readString(ex);
+            String sig = ex.getRequestHeaders().getFirst("X-ElectroCo-Signature");
+            writeJsonResponse(ex, safeElectroPay(raw, sig));
+        });
+        server.createContext("/mock/electroco/v2/status", ex -> {
+            String raw = readString(ex);
+            String sig = ex.getRequestHeaders().getFirst("X-ElectroCo-Signature");
+            writeJsonResponse(ex, safeElectroStatus(raw, sig));
+        });
 
         server.createContext("/mock/aquaco/inquiry", ex ->
                 writeXml(ex, safeAquaInquiry(readString(ex))));
@@ -91,30 +101,30 @@ class MockBillerServer {
         executor.shutdownNow();
     }
 
-    private Map<String, Object> safeElectroInquiry(Map<String, String> body) {
+    private ResponseEntity<Map<String, Object>> safeElectroInquiry(String raw, String signature) {
         try {
-            return electro.inquiry(body);
+            return electro.inquiry(raw, signature);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return Map.of("errorCode", "ERR_INTERRUPTED");
+            return ResponseEntity.status(500).body(Map.of("errorCode", "ERR_INTERRUPTED"));
         }
     }
 
-    private Map<String, Object> safeElectroPay(BillerRequest req) {
+    private ResponseEntity<Map<String, Object>> safeElectroPay(String raw, String signature) {
         try {
-            return electro.pay(req);
+            return electro.pay(raw, signature);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return Map.of("errorCode", "ERR_INTERRUPTED");
+            return ResponseEntity.status(500).body(Map.of("errorCode", "ERR_INTERRUPTED"));
         }
     }
 
-    private Map<String, Object> safeElectroStatus(Map<String, String> body) {
+    private ResponseEntity<Map<String, Object>> safeElectroStatus(String raw, String signature) {
         try {
-            return electro.status(body);
+            return electro.status(raw, signature);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return Map.of("status", "unknown");
+            return ResponseEntity.status(500).body(Map.of("errorCode", "ERR_INTERRUPTED"));
         }
     }
 
@@ -235,6 +245,20 @@ class MockBillerServer {
         byte[] bytes = xml.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "application/xml");
         ex.sendResponseHeaders(200, bytes.length);
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(bytes);
+        }
+    }
+    private static void writeJsonResponse(HttpExchange ex, ResponseEntity<Map<String, Object>> response)
+            throws IOException {
+        Map<String, Object> body = response.getBody() == null ? Map.of() : response.getBody();
+        writeJson(ex, toJson(body), response.getStatusCode().value());
+    }
+
+    private static void writeJson(HttpExchange ex, String json, int status) throws IOException {
+        byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "application/json");
+        ex.sendResponseHeaders(status, bytes.length);
         try (OutputStream os = ex.getResponseBody()) {
             os.write(bytes);
         }

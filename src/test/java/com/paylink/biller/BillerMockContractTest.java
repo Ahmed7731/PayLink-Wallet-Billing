@@ -15,18 +15,32 @@ import com.paylink.common.ApiException;
 import com.paylink.common.Money;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import com.paylink.biller.application.ElectroCoAdapter;
 
 class BillerMockContractTest {
 
     @Test
-    void electroCoInquiryWorksAndCanFault() throws Exception {
+    void electroCoInquiryWorksAndCanFault() throws InterruptedException {
         ElectroCoMockController mock = new ElectroCoMockController();
-        Map<String, Object> ok = mock.inquiry(Map.of("meterNumber", "M-1001"));
-        assertEquals("350.00", ok.get("billAmount"));
+
+        String inquiryJson = "{\"meter\":\"M-1001\"}";
+        String inquirySig = ElectroCoAdapter.sign(
+                ElectroCoAdapter.DEFAULT_SIGNING_SECRET, "POST",
+                "/mock/electroco/v2/inquiry", inquiryJson);
+        Map<String, Object> ok = mock.inquiry(inquiryJson, inquirySig).getBody();
+        assertNotNull(ok);
+        assertEquals(35000L, ((Number) ok.get("billAmountPiasters")).longValue());
+        assertEquals("EC-9001", ok.get("billRef"));
 
         mock.setFault(Map.of("mode", "refuse", "count", 1));
-        Map<String, Object> refused = mock.pay(
-                new BillerRequest("PAY-1", "K-1", Money.of("350.00"), "EC-9001", null));
+        String payJson = "{\"billRef\":\"EC-9001\",\"amountPiasters\":35000,"
+                + "\"paymentReference\":\"PAY-1\",\"idempotencyKey\":\"K-1\"}";
+        String paySig = ElectroCoAdapter.sign(
+                ElectroCoAdapter.DEFAULT_SIGNING_SECRET, "POST",
+                "/mock/electroco/v2/pay", payJson);
+        Map<String, Object> refused = mock.pay(payJson, paySig).getBody();
+        assertNotNull(refused);
         assertEquals("refused", refused.get("status"));
     }
 

@@ -31,6 +31,8 @@ paylink:
     base-url: ${BILLER_BASE_URL:http://localhost:8080}
     timeout-seconds: ${BILLER_TIMEOUT_SECONDS:10}
     callback-secret: ${BILLER_CALLBACK_SECRET:dev-secret}
+    electroco:
+      signing-secret: ${ELECTROCO_SIGNING_SECRET:electroco-v2-signing-secret}
 
 management:
   endpoints:
