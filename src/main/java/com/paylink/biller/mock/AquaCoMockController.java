@@ -32,6 +32,19 @@ public class AquaCoMockController {
     private static final Money AQUA_BILL = Money.of("120.00");
 
     private final MockFaultState state = new MockFaultState();
+    private final int inquiryDelayMs;
+    private final int payDelayMs;
+
+    /** Default constructor used by Spring: keeps the brief's 2s inquiry and 3s pay delays. */
+    public AquaCoMockController() {
+        this(2000, 3000);
+    }
+
+    /** Test constructor: allows fast tests without waiting the real delays. */
+    public AquaCoMockController(int inquiryDelayMs, int payDelayMs) {
+        this.inquiryDelayMs = inquiryDelayMs;
+        this.payDelayMs = payDelayMs;
+    }
 
     @PostMapping("/__control/fault")
     public Map<String, Object> setFault(@RequestBody Map<String, Object> body) {
@@ -60,7 +73,7 @@ public class AquaCoMockController {
 
     @PostMapping(value = "/inquiry", produces = MediaType.APPLICATION_XML_VALUE)
     public String inquiry(@RequestBody String xml) throws InterruptedException {
-        Thread.sleep(2000);
+        Thread.sleep(inquiryDelayMs);
         MockFaultState.AppliedFault fault = state.applyToRequest("inquiry");
         if (fault.mode() == MockFaultState.Mode.TIMEOUT) {
             Thread.sleep(11_000);
@@ -89,7 +102,7 @@ public class AquaCoMockController {
 
     @PostMapping(value = "/pay", produces = MediaType.APPLICATION_XML_VALUE)
     public String pay(@RequestBody String xml) throws InterruptedException {
-        Thread.sleep(3000);
+        Thread.sleep(payDelayMs);
         MockFaultState.AppliedFault fault = state.applyToRequest("pay");
         if (fault.mode() == MockFaultState.Mode.TIMEOUT) {
             Thread.sleep(11_000);
