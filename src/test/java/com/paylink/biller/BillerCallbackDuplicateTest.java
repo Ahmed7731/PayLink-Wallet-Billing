@@ -23,6 +23,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 class BillerCallbackDuplicateTest {
 
+    private static final String EVENT_ID = "EVT-DUP-1";
+
     private static final class FakeJdbc extends JdbcTemplate {
         private int countCalls;
         private final List<String> insertedStatuses = new ArrayList<>();
@@ -72,7 +74,7 @@ class BillerCallbackDuplicateTest {
         BillerCallbackController controller = new BillerCallbackController(adapter, payments, jdbc, audit);
 
         Map<String, Object> body = Map.of(
-                "eventId", "EVT-DUP-1",
+                "eventId", EVENT_ID,
                 "topupReference", "TU-1",
                 "paymentReference", "PL-TEST-1",
                 "status", "success");
@@ -88,7 +90,7 @@ class BillerCallbackDuplicateTest {
 
         boolean logged = audit.entries().stream().anyMatch(e ->
                 "CALLBACK_IGNORED_DUPLICATE".equals(e.action())
-                        && "EVT-DUP-1".equals(e.entityId()));
+                        && EVENT_ID.equals(e.entityId()));
         assertTrue(logged, "duplicate callback must be logged in audit_log");
     }
 }
