@@ -32,6 +32,8 @@
 | 2026-12-16 | Mahmoud Sultan | Notifications: email channel | Claude (Sonnet 5.5) | Prompt 2 below: extending the Observer notification flow to support email templates alongside SMS and push using a strict TDD cycle. | An email channel implementation structured across three TDD commits: failing tests first, email templates and channel wiring, and a final cleanup. | Fixed: the initial green implementation broke an existing test (`NotificationTemplateTest`) that explicitly asserted no email template existed. Updated the outdated assertion to match the new specification and made email dispatch conditional on a configured email provider so existing SMS/push setups remain unaffected. |
 | 2026-12-15 | Ahmed Hassan | Implementation (Phase 2) | Instinct (Private Beta) | See Prompt 4 below: build the Payments part of Phase 2 against migrations V3 and V4, the ADRs and issue #26, in the style of the accounts module. | Three packages (`payment`, `fees`, `billercatalog`), 85 unit tests on in-memory storage, the two pattern notes and a page for the endpoints. | Fixed: the tests found three real defects in the first version. A rejected payment lost its reason, the biller reference was only saved when a payment completed so a late callback could not find an Unknown payment, and the re-check before paying sent the old bill amount to the biller, which hid a changed bill. All three were fixed and the suite of 162 tests is green. |
 | 2026-12-15 | Ahmed Hassan | Documentation (Phase 2) | Instinct (Private Beta) | See Prompt 5 below: cover the whole checklist of issue #26 and the documentation items that belong to me. | The State and Strategy pattern notes, the pattern table, the OpenAPI annotations and a module page, and two rows of this log. | Rejected: the first plan added a new migration that seeded the three billers so the demo would have data. The migrations belong to the schema owner (ADR 0003), so it was dropped and the catalog is filled through the admin endpoints instead. |
+| 2026-12-16 | Mahmoud Sultan | CI fix | Claude (Sonnet 5.5) | See Prompt 8 below: I pasted the failing "Build the application image" log, and later said that re-running did not help. | First answer: wait and re-run, because the 429 from Docker Hub is probably temporary. Second answer: pull the base images from the public AWS mirror (public.ecr.aws) instead of Docker Hub. | Fixed: re-running several times did not help, so the first answer was wrong. The mirror worked for the Dockerfile (build-and-test turned green). While applying it I broke docker-compose.yml with a formatting mistake (YAML error) and fixed it in a second commit. |
+| 2026-12-17 | Mahmoud Sultan | CI fix | Claude (Sonnet 5.5) | See Prompt 9 below: the docker check failed after Ahmed merged main into our branches; I pasted the Docker files and then the docker compose logs. | Claude found in the logs that two beans were both named paymentEventPublisher (Payments and Notifications), so the app did not start and the health check failed. | Fixed: the bean name in my NotificationConfig was written by Claude and clashed with the Payments bean. I renamed mine to notificationEventPublisher on both branches (PR #34 and PR #39); CI runs #229 to #232 are green. |
 ## Full prompts
 
 ### Ahmed Mansour
@@ -278,6 +280,19 @@ Now that SMS and push notifications are decoupled via the Observer pattern, help
 - Follow a clean 3-step TDD cycle (failing tests first, minimal implementation, then cleanup).
 - Add email templates and wire the email channel without breaking existing SMS/push behavior when no email provider is configured.
 - Highlight any existing unit tests or assumptions that might conflict with adding the new channel so I can review and update them cleanly.
+
+### Prompt 5
+
+I keep re-running the job and it still does not accept it. What else should I do, since you told me to re-run it?
+
+Before this I pasted the log of the failed "Build the application image" step, which ended with "429 Too Many Requests: too many failed login attempts for username or IP address".
+
+### Prompt 6
+
+These are the Docker files (Dockerfile and docker-compose.yml). When my friend merges the pull request, the docker check fails. I want to solve the problem.
+
+Then I pasted the output of the "Show logs if something failed" step from the failed docker job, with no extra words.
+
 
 ### Mark Emad
 
