@@ -68,7 +68,6 @@ class BillerCallbackDuplicateTest {
         InMemoryAuditRecorder audit = new InMemoryAuditRecorder();
         FakeJdbc jdbc = new FakeJdbc();
 
-        // null RestClient is fine: handleCallback only verifies the secret and normalizes outcome
         TopUpNetAdapter adapter = new TopUpNetAdapter("http://localhost:8080", "dev-secret", null);
         BillerCallbackController controller = new BillerCallbackController(adapter, payments, jdbc, audit);
 
@@ -84,8 +83,8 @@ class BillerCallbackDuplicateTest {
         Map<String, Object> second = controller.callback("dev-secret", body);
         assertEquals("IGNORED_DUPLICATE", second.get("status"));
 
-        assertTrue(jdbc.insertedStatuses.contains("APPLIED"));
         assertEquals(1, jdbc.insertedStatuses.size(), "a duplicate must not insert a second event row");
+        assertTrue(jdbc.insertedStatuses.contains("APPLIED"));
 
         boolean logged = audit.entries().stream().anyMatch(e ->
                 "CALLBACK_IGNORED_DUPLICATE".equals(e.action())
