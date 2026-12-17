@@ -18,6 +18,13 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:paylink}
     password: ${RABBITMQ_PASSWORD:paylink_dev_password}
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000ms
+        default-requeue-rejected: false
 
 paylink:
   biller:
