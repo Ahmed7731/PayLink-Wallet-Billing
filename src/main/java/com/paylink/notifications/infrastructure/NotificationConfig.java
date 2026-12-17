@@ -16,9 +16,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Wires the Notifications module. Payment Processing only needs the
- * {@link PaymentEventPublisher} bean: it publishes a result after the payment
- * state is saved and does not know who listens.
+ * Wires the Notifications module. Payment events arrive from RabbitMQ through
+ * {@link NotificationRabbitListener} and are dispatched to observers via
+ * {@link PaymentEventPublisher}.
  */
 @Configuration
 @EnableScheduling
@@ -37,7 +37,7 @@ public class NotificationConfig {
     }
 
     @Bean
-        public PaymentEventPublisher notificationEventPublisher() {
+    public PaymentEventPublisher notificationEventPublisher() {
         return new PaymentEventPublisher();
     }
 
@@ -54,5 +54,10 @@ public class NotificationConfig {
                 repository, senders, NotificationTemplates.defaults(), Clock.systemUTC(), retryPolicy);
         publisher.subscribe(service);
         return service;
+    }
+
+    @Bean
+    public NotificationRabbitListener notificationRabbitListener(PaymentEventPublisher publisher) {
+        return new NotificationRabbitListener(publisher);
     }
 }
