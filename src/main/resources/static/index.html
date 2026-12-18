@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PayLink — Bill Payment & Wallet Demo</title>
+    <style>
+        :root {
+            --bg: #0f172a; --card: #1e293b; --muted: #94a3b8; --text: #e2e8f0;
+            --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+            --border: #334155; --input: #0b1220;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+        header { padding: 14px 20px; background: #111827; border-bottom: 1px solid var(--border); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+        header h1 { margin: 0; font-size: 20px; color: #fff; }
+        .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #334155; }
+        .badge.ok { background: rgba(34,197,94,.2); color: #86efac; border: 1px solid #166534; }
+        .badge.err { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid #7f1d1d; }
+        .layout { display: grid; grid-template-columns: 320px 1fr; gap: 16px; padding: 16px; max-width: 1400px; margin: 0 auto; }
+        @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+        .card h2 { margin: 0 0 10px; font-size: 15px; color: #fff; }
+        .card h3 { margin: 12px 0 6px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+        label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+        input, select, textarea { width: 100%; padding: 8px 10px; background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+        textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 90px; }
+        button { background: var(--accent); color: #082f49; border: 0; border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer; font-size: 13px; margin: 4px 4px 0 0; }
+        button:hover { filter: brightness(1.08); }
+        button.secondary { background: #334155; color: #e2e8f0; }
+        button.danger { background: #ef4444; color: #fff; }
+        button.warn { background: #f59e0b; color: #1f1300; }
+        button.small { padding: 5px 9px; font-size: 12px; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .tab { background: #1e293b; color: #cbd5e1; border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+        .tab.active { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 700; }
+        pre { background: var(--input); border: 1px solid var(--border); border-radius: 8px; padding: 10px; overflow: auto; font-size: 12px; max-height: 260px; margin: 8px 0 0; }
+        .pill { display:inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+        .pill.COMPLETED, .pill.SENT, .pill.APPLIED, .pill.PAID, .pill.UP { background: rgba(34,197,94,.2); color: #86efac; }
+        .pill.UNKNOWN, .pill.PENDING, .pill.SENT_TO_BILLER, .pill.FUNDS_HELD, .pill.INITIATED { background: rgba(245,158,11,.2); color: #fcd34d; }
+        .pill.REJECTED, .pill.FAILED, .pill.REFUNDED, .pill.UNDELIVERED { background: rgba(239,68,68,.2); color: #fca5a5; }
+        .status-line { font-size: 13px; margin-top: 8px; color: var(--muted); }
+        .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        @media (max-width: 800px) { .grid2, .row, .row3 { grid-template-columns: 1fr; } }
+        .kv { display:flex; justify-content:space-between; border-bottom:1px dashed var(--border); padding:4px 0; font-size:13px; }
+        .muted { color: var(--muted); font-size: 12px; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>PayLink</h1>
+    <span class="muted">Bill-payment &amp; wallet demo UI</span>
+    <span id="healthBadge" class="badge">checking health…</span>
+    <button class="secondary small" onclick="checkHealth()">Refresh health</button>
+</header>
+
+<div class="layout">
+    <!-- LEFT: shared IDs & quick actions -->
+    <div>
+        <div class="card">
+            <h2>Session context</h2>
+            <label>Customer Account ID (UUID)</label>
+            <input id="accountId" placeholder="created on right, or paste UUID" />
+            <label>Wallet ID (UUID)</label>
+            <input id="walletId" placeholder="auto-filled when customer is created" />
+            <label>Last Inquiry Reference</label>
+            <input id="inquiryRef" placeholder="INQ-..." />
+            <label>Last Payment ID</label>
+            <input id="paymentId" placeholder="payment UUID" />
+            <div class="status-line" id="ctxStatus"></div>
+            <button class="small" onclick="createCustomerAndTopUp()">1-click: New Customer + Top-up 1000 EGP</button>
+        </div>
+
+        <div class="card">
+            <h2>Quick preset / demo flow</h2>
+            <p class="muted" style="margin-top:0">Use this sequence for the demo video.</p>
+            <button class="small" onclick="presetCustomerThenInquire()">A. New Customer + Inquire ElectroCo</button><br/>
+            <button class="small" onclick="presetElectroCoSuccess()">B. Normal pay (ElectroCo)</button><br/>
+            <button class="small warn" onclick="presetAquaRefuseAndPay()">C. Hard case 3: AquaCo refuses → Refunded</button><br/>
+            <button class="small warn" onclick="presetElectroCoTimeout()">D. Hard case 2: ElectroCo 12s timeout → Unknown</button><br/>
+            <button class="small" onclick="replayLastIdempotency()">E. Hard case 1: Replay same idempotency key</button>
+        </div>
+
+        <div class="card">
+            <h2>Last response</h2>
+            <pre id="lastOut">No requests yet.</pre>
+        </div>
+    </div>
+
+    <!-- RIGHT: tabs -->
+    <div>
+        <div class="tabs">
+            <button class="tab active" data-tab="pay" onclick="showTab('pay', this)">Pay a bill</button>
+            <button class="tab" data-tab="wallet" onclick="showTab('wallet', this)">Wallet &amp; Top-up</button>
+            <button class="tab" data-tab="refund" onclick="showTab('refund', this)">Refunds</button>
+            <button class="tab" data-tab="recon" onclick="showTab('recon', this)">Reconciliation</button>
+            <button class="tab" data-tab="faults" onclick="showTab('faults', this)">Mock biller faults</button>
+            <button class="tab" data-tab="admin" onclick="showTab('admin', this)">Billers &amp; Config</button>
+        </div>
+
+        <!-- TAB: PAY -->
+        <div id="tab-pay" class="tab-panel">
+            <div class="grid2">
+                <div class="card">
+                    <h2>1. Bill inquiry</h2>
+                    <label>Biller service ID</label>
+                    <input id="serviceId" value="1" />
+                    <div class="row">
+                        <div>
+                            <label>Field name (e.g. meterNumber / accountNumber)</label>
+                            <input id="fieldName" value="meterNumber" />
+                        </div>
+                        <div>
+                            <label>Field value (ElectroCo mock: M-1001)</label>
+                            <input id="fieldValue" value="M-1001" />
+                        </div>
+                    </div>
+                    <label>Amount (only for mobile top-up, otherwise blank)</label>
+                    <input id="inquiryAmount" placeholder="e.g. 100.00 or blank" />
+                    <label>Actor (X-Actor)</label>
+                    <input id="actor" value="web" />
+                    <button onclick="doInquire()">Run inquiry</button>
+                    <div id="inquirySummary" class="status-line"></div>
+                </div>
+
+                <div class="card">
+                    <h2>2. Pay &amp; check status</h2>
+                    <label>Agent ID (optional UUID)</label>
+                    <input id="agentId" placeholder="leave blank if customer pays" />
+                    <label>Idempotency key (X-Idempotency-Key)</label>
+                    <input id="idempotencyKey" />
+                    <button class="secondary small" onclick="newKey()">Generate new key</button>
+                    <button onclick="doPay()">Pay inquiry</button>
+                    <div class="row">
+                        <button class="secondary" onclick="doGetPayment()">Get payment</button>
+                        <button class="secondary" onclick="doQueryStatus()">Query status (Unknown only)</button>
+                    </div>
+                    <button class="secondary small" onclick="doTransitions()">Show transitions</button>
+                    <div id="paymentSummary" class="status-line"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Payment result details</h2>
+                <pre id="payOut">Run inquiry/payment to see details.</pre>
+            </div>
+        </div>
+
+        <!-- TAB: WALLET -->
+        <div id="tab-wallet" class="tab-panel" style="display:none">
+            <div class="grid2">
+                <div class="card">
+                    <h2>Register</h2>
+                    <label>Name</label><input id="regName" value="Sara Ali" />
+                    <label>Phone</label><input id="regPhone" value="01012345678" />
+                    <label>Email</label><input id="regEmail" value="sara@example.com" />
+                    <label>Password</label><input id="regPassword" value="S3cret-pass" />
+                    <button onclick="doRegisterCustomer()">Register customer</button>
+                </div>
+                <div class="card">
+                    <h2>Wallet</h2>
+                    <label>Top-up amount</label><input id="topUpAmount" value="500.00" />
+                    <label>Source</label>
+                    <select id="topUpSource">
+                        <option value="CARD">CARD</option>
+                        <option value="AGENT_CASH">AGENT_CASH</option>
+                    </select>
+                    <label>Card number (for CARD)</label><input id="cardNumber" value="4111111111111111" />
+                    <button onclick="doTopUp()">Top up wallet</button>
+                    <button class="secondary" onclick="doBalance()">Get balance</button>
+                    <button class="secondary small" onclick="doHistory()">Transactions</button>
+                    <div id="walletSummary" class="status-line"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: REFUND -->
+        <div id="tab-refund" class="tab-panel" style="display:none">
+            <div class="grid2">
+                <div class="card">
+                    <h2>Request refund of completed payment</h2>
+                    <label>Payment ID (from session context)</label>
+                    <input id="refundPaymentId" placeholder="paste payment UUID" />
+                    <label>Requested by (account UUID)</label>
+                    <input id="refundRequestedBy" placeholder="customer account UUID" />
+                    <label>Reason</label>
+                    <input id="refundReason" value="The bill was wrong" />
+                    <button onclick="doRequestRefund()">Request refund</button>
+                </div>
+                <div class="card">
+                    <h2>Support decisions</h2>
+                    <button class="secondary" onclick="doListRefunds()">List refund requests</button>
+                    <label>Refund request ID</label>
+                    <input id="refundId" placeholder="numeric ID from list" />
+                    <label>Reason</label>
+                    <input id="refundDecisionReason" value="Checked with biller" />
+                    <div class="row">
+                        <button onclick="doApproveRefund()">Approve</button>
+                        <button class="danger" onclick="doDeclineRefund()">Decline</button>
+                    </div>
+                    <div id="refundSummary" class="status-line"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: RECONCILIATION -->
+        <div id="tab-recon" class="tab-panel" style="display:none">
+            <div class="grid2">
+                <div class="card">
+                    <h2>Ingest settlement file</h2>
+                    <div class="row3">
+                        <div><label>Biller ID</label><input id="reconBillerId" value="1" /></div>
+                        <div><label>Business date</label><input id="reconDate" type="date" /></div>
+                        <div><label>File name</label><input id="reconFileName" value="electroco-demo.csv" /></div>
+                    </div>
+                    <label>CSV content (billerReference,amount,status)</label>
+                    <textarea id="reconCsv">billerReference,amount,status
+PL-REPLACE-ME,350.00,PAID</textarea>
+                    <button onclick="doIngestSettlement()">Upload &amp; ingest</button>
+                    <label>File ID (auto-filled after ingest)</label>
+                    <input id="reconFileId" />
+                    <button class="secondary" onclick="doProcessRecon()">Process / reconcile</button>
+                    <button class="secondary" onclick="doGetReconReport()">Get report</button>
+                    <button class="secondary small" onclick="doListDifferences()">List differences</button>
+                </div>
+                <div class="card">
+                    <h2>Review a difference</h2>
+                    <label>Difference ID</label><input id="diffId" />
+                    <label>Decision</label>
+                    <select id="diffDecision"><option value="REVIEWED">REVIEWED</option><option value="DISMISSED">DISMISSED</option></select>
+                    <label>Staff user ID</label><input id="diffStaffId" value="1" />
+                    <label>Reason</label><input id="diffReason" value="Checked with biller statement" />
+                    <button onclick="doReviewDifference()">Submit review</button>
+                    <div id="reconSummary" class="status-line"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: FAULTS -->
+        <div id="tab-faults" class="tab-panel" style="display:none">
+            <div class="grid2">
+                <div class="card">
+                    <h2>Mock biller fault control</h2>
+                    <label>Mock biller</label>
+                    <select id="faultBiller">
+                        <option value="electroco">ElectroCo (REST/JSON v2)</option>
+                        <option value="aquaco">AquaCo (XML)</option>
+                        <option value="topupnet">TopUpNet (async)</option>
+                    </select>
+                    <div class="row">
+                        <div>
+                            <label>Mode</label>
+                            <select id="faultMode">
+                                <option value="NORMAL">NORMAL</option>
+                                <option value="REFUSE">REFUSE (payment refused)</option>
+                                <option value="ERROR">ERROR (errorCode)</option>
+                                <option value="DELAY">DELAY (delayMs)</option>
+                                <option value="TIMEOUT">TIMEOUT (11s)</option>
+                            </select>
+                        </div>
+                        <div><label>Delay ms</label><input id="faultDelay" value="0" /></div>
+                    </div>
+                    <div class="row">
+                        <div><label>Error code</label><input id="faultError" value="ERR_MOCK_FAULT" /></div>
+                        <div><label>Count</label><input id="faultCount" value="1" /></div>
+                    </div>
+                    <label>Target</label>
+                    <select id="faultTarget">
+                        <option value="both">both</option>
+                        <option value="inquiry">inquiry</option>
+                        <option value="pay">pay (or topup)</option>
+                        <option value="status">status</option>
+                    </select>
+                    <button class="warn" onclick="doSetFault()">Apply fault</button>
+                    <button class="secondary" onclick="doResetFault()">Reset mock</button>
+                    <button class="secondary" onclick="doGetFaultState()">Get state</button>
+                    <div id="faultSummary" class="status-line"></div>
+                </div>
+                <div class="card">
+                    <h2>Suggested hard-case presets</h2>
+                    <button class="small warn" onclick="faultPreset('electroco','DELAY','12000','pay')">ElectroCo: 12s timeout on pay → Unknown</button><br/>
+                    <button class="small warn" onclick="faultPreset('aquaco','REFUSE','0','pay')">AquaCo: refuse on pay → Refunded</button><br/>
+                    <button class="small" onclick="faultPreset('electroco','ERROR','0','inquiry')">ElectroCo: error on inquiry</button><br/>
+                    <button class="small" onclick="faultPreset('topupnet','NORMAL','0','both')">TopUpNet: normal (async accepted)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: ADMIN -->
+        <div id="tab-admin" class="tab-panel" style="display:none">
+            <div class="grid2">
+                <div class="card">
+                    <h2>Billers &amp; services</h2>
+                    <button class="secondary" onclick="doLoadBillers()">Load billers</button>
+                    <label>Service ID to inspect</label>
+                    <div class="row">
+                        <input id="catalogServiceId" value="1" />
+                        <button class="secondary" onclick="doGetService()">Get service</button>
+                    </div>
+                    <div id="billerSummary" class="status-line"></div>
+
+                    <h3>Create biller (admin)</h3>
+                    <div class="row3">
+                        <div><label>Code</label><input id="newBillerCode" value="NETCO" /></div>
+                        <div><label>Name</label><input id="newBillerName" value="NetCo" /></div>
+                        <div><label>Protocol</label>
+                            <select id="newBillerProtocol">
+                                <option>REST_JSON</option><option>SOAP_XML</option>
+                                <option>ASYNC_REST_JSON</option><option>CSV_BATCH</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="small" onclick="doCreateBiller()">Create biller</button>
+                </div>
+
+                <div class="card">
+                    <h2>Config values (FR-24)</h2>
+                    <button class="secondary" onclick="doListConfig()">Load all config</button>
+                    <label>Key</label><input id="configKey" value="limit.daily.basic" />
+                    <label>Value</label><input id="configValue" value="6000.00" />
+                    <label>Reason</label><input id="configReason" value="Demo change" />
+                    <button onclick="doUpdateConfig()">Update config</button>
+                    <div id="configSummary" class="status-line"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- helpers ----------
+    const $ = id => document.getElementById(id);
+    const pretty = v => JSON.stringify(v, null, 2);
+    const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    }));
+
+    function showTab(name, btn) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+        $('tab-' + name).style.display = 'block';
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+    }
+
+    function setOut(label, data) {
+        $('lastOut').textContent = label + '\n' + (typeof data === 'string' ? data : pretty(data));
+    }
+
+    function moneyText(m) {
+        if (m == null) return '-';
+        if (typeof m === 'string') return m;
+        if (typeof m === 'object' && m.amount != null) return m.amount + (m.currency ? ' ' + m.currency : ' EGP');
+        return String(m);
+    }
+
+    async function api(method, path, body, headers = {}) {
+        const opts = { method, headers: { 'Accept': 'application/json', ...headers } };
+        if (body !== undefined && body !== null) {
+            opts.headers['Content-Type'] = 'application/json';
+            opts.body = JSON.stringify(body);
+        }
+        const res = await fetch(path, opts);
+        const text = await res.text();
+        let data;
+        try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+        if (!res.ok) {
+            const err = (data && (data.message || data.error)) ? data : { status: res.status, body: data };
+            setOut(`ERROR ${method} ${path}`, err);
+            throw new Error(typeof err === 'string' ? err : (err.message || err.error || ('HTTP ' + res.status)));
+        }
+        setOut(`${method} ${path}`, data);
+        return data;
+    }
+
+    function syncContextFromInputs() {
+        $('ctxStatus').textContent =
+            `Account: ${$('accountId').value || '-'} | Wallet: ${$('walletId').value || '-'} | Inquiry: ${$('inquiryRef').value || '-'} | Payment: ${$('paymentId').value || '-'}`;
+    }
+
+    ['accountId','walletId','inquiryRef','paymentId'].forEach(id => $(id).addEventListener('input', syncContextFromInputs));
+
+    // ---------- health ----------
+    async function checkHealth() {
+        const b = $('healthBadge');
+        try {
+            const res = await fetch('/api/health');
+            const data = await res.json();
+            b.className = 'badge ok';
+            b.textContent = `Health: ${data.status || 'UP'} (${data.service || 'PayLink'})`;
+        } catch (e) {
+            b.className = 'badge err';
+            b.textContent = 'Health: DOWN';
+        }
+    }
+
+    // ---------- accounts / wallets ----------
+    async function doRegisterCustomer() {
+        try {
+            const acc = await api('POST', '/api/accounts/customers', {
+                name: $('regName').value,
+                phone: $('regPhone').value,
+                email: $('regEmail').value || null,
+                password: $('regPassword').value,
+                shopName: null
+            }, { 'X-Actor': 'web' });
+            if (acc && acc.id) $('accountId').value = acc.id;
+            if (acc && acc.walletId) $('walletId').value = acc.walletId;
+            syncContextFromInputs();
+        } catch (e) { alert('Register failed: ' + e.message); }
+    }
+
+    async function doTopUp() {
+        const walletId = $('walletId').value.trim();
+        if (!walletId) return alert('Wallet ID is required. Register a customer first.');
+        try {
+            const source = $('topUpSource').value;
+            const body = {
+                amount: Number($('topUpAmount').value),
+                source,
+                cardNumber: source === 'CARD' ? $('cardNumber').value : null,
+                agentId: null
+            };
+            const entry = await api('POST', `/api/wallets/${walletId}/topup`, body, { 'X-Actor': 'web' });
+            $('walletSummary').textContent = `Top-up OK: ${moneyText(entry.amount)} (${entry.entryType || 'TOPUP'})`;
+            await doBalance();
+        } catch (e) { alert('Top-up failed: ' + e.message); }
+    }
+
+    async function doBalance() {
+        const walletId = $('walletId').value.trim();
+        if (!walletId) return alert('Wallet ID is required');
+        const b = await api('GET', `/api/wallets/${walletId}/balance`);
+        $('walletSummary').textContent = `Available: ${moneyText(b.available)} | Held: ${moneyText(b.held)}`;
+    }
+
+    async function doHistory() {
+        const walletId = $('walletId').value.trim();
+        if (!walletId) return alert('Wallet ID is required');
+        const list = await api('GET', `/api/wallets/${walletId}/transactions?page=0&size=20`);
+        $('walletSummary').textContent = `${Array.isArray(list) ? list.length : 0} transaction(s) loaded`;
+    }
+
+    async function createCustomerAndTopUp() {
+        // ensure unique phone
+        $('regPhone').value = '010' + Math.floor(10000000 + Math.random() * 89999999);
+        await doRegisterCustomer();
+        if (!$('walletId').value) return;
+        $('topUpAmount').value = '1000.00';
+        $('topUpSource').value = 'CARD';
+        await doTopUp();
+    }
+
+    // ---------- inquiry / pay ----------
+    function newKey() { $('idempotencyKey').value = 'web-' + uuid(); }
+
+    function buildInputs() {
+        const k = $('fieldName').value.trim();
+        const v = $('fieldValue').value.trim();
+        return k ? { [k]: v } : {};
+    }
+
+    async function doInquire() {
+        const accountId = $('accountId').value.trim();
+        if (!accountId) return alert('Account ID required. Register customer first.');
+        const amtRaw = $('inquiryAmount').value.trim();
+        try {
+            const body = {
+                accountId,
+                billerServiceId: Number($('serviceId').value),
+                inputs: buildInputs(),
+                amount: amtRaw ? Number(amtRaw) : null
+            };
+            const inv = await api('POST', '/api/inquiries', body, { 'X-Actor': $('actor').value || 'web' });
+            $('inquiryRef').value = inv.inquiryReference;
+            if (!inv.inquiryReference) $('inquiryRef').value = inv.inquiryReference || '';
+            syncContextFromInputs();
+            $('inquirySummary').textContent =
+                `Ref: ${inv.inquiryReference} | Bill: ${moneyText(inv.billAmount)} | Fee: ${moneyText(inv.feeAmount)} | Total: ${moneyText(inv.totalAmount)}`;
+            $('payOut').textContent = pretty(inv);
+            if (!$('idempotencyKey').value) newKey();
+        } catch (e) { alert('Inquiry failed: ' + e.message); }
+    }
+
+    async function doPay() {
+        const accountId = $('accountId').value.trim();
+        const inquiryReference = $('inquiryRef').value.trim();
+        const key = $('idempotencyKey').value.trim();
+        if (!accountId || !inquiryReference) return alert('Account ID and inquiry reference required');
+        if (!key) return alert('Idempotency key required');
+        try {
+            const body = {
+                accountId,
+                agentId: $('agentId').value.trim() || null,
+                inquiryReference
+            };
+            const p = await api('POST', '/api/payments', body, {
+                'X-Idempotency-Key': key,
+                'X-Actor': $('actor').value || 'web'
+            });
+            if (p && p.id) $('paymentId').value = p.id;
+            syncContextFromInputs();
+            $('payOut').textContent = pretty(p);
+            $('paymentSummary').innerHTML =
+                `Status: <span class="pill ${p.status}">${p.status}</span> | Ref: ${p.reference} | Bill: ${moneyText(p.billAmount)} | Fee: ${moneyText(p.feeAmount)} | Total: ${moneyText(p.totalAmount)}` +
+                (p.failureReason ? `<br/>Reason: ${p.failureReason}` : '');
+        } catch (e) { alert('Payment failed: ' + e.message); }
+    }
+
+    async function doGetPayment() {
+        const id = $('paymentId').value.trim();
+        if (!id) return alert('Payment ID required');
+        const p = await api('GET', `/api/payments/${id}`);
+        $('payOut').textContent = pretty(p);
+        $('paymentSummary').innerHTML = `Status: <span class="pill ${p.status}">${p.status}</span> | Ref: ${p.reference}`;
+    }
+
+    async function doQueryStatus() {
+        const id = $('paymentId').value.trim();
+        if (!id) return alert('Payment ID required');
+        try {
+            const p = await api('POST', `/api/payments/${id}/query-status`, null, { 'X-Actor': $('actor').value || 'support1' });
+            $('payOut').textContent = pretty(p);
+            $('paymentSummary').innerHTML = `After query: <span class="pill ${p.status}">${p.status}</span>`;
+        } catch (e) { alert('Query status failed: ' + e.message); }
+    }
+
+    async function doTransitions() {
+        const id = $('paymentId').value.trim();
+        if (!id) return alert('Payment ID required');
+        const list = await api('GET', `/api/payments/${id}/transitions`);
+        $('payOut').textContent = pretty(list);
+    }
+
+    async function replayLastIdempotency() {
+        // uses existing paymentId or last inquiry; calls pay again with same key
+        if (!$('idempotencyKey').value) newKey();
+        await doPay();
+    }
+
+    // ---------- refunds ----------
+    async function doRequestRefund() {
+        const pid = $('refundPaymentId').value.trim() || $('paymentId').value.trim();
+        const requestedBy = $('refundRequestedBy').value.trim() || $('accountId').value.trim();
+        if (!pid || !requestedBy) return alert('Payment ID and requestedBy account required');
+        try {
+            const r = await api('POST', `/api/payments/${pid}/refund-requests`, {
+                requestedBy, reason: $('refundReason').value
+            });
+            $('refundId').value = r.id;
+            $('refundSummary').textContent = `Refund request #${r.id} status ${r.status}`;
+        } catch (e) { alert('Refund request failed: ' + e.message); }
+    }
+
+    async function doListRefunds() {
+        const list = await api('GET', '/api/refunds');
+        $('refundSummary').textContent = `${Array.isArray(list) ? list.length : 0} refund request(s)`;
+    }
+
+    async function doApproveRefund() {
+        const id = $('refundId').value.trim();
+        if (!id) return alert('Refund request ID required');
+        const r = await api('POST', `/api/refunds/${id}/approve`, {
+            staffUserId: 1, reason: $('refundDecisionReason').value
+        }, { 'X-Actor': 'support1' });
+        $('refundSummary').textContent = `Refund #${r.id} is now ${r.status}`;
+    }
+
+    async function doDeclineRefund() {
+        const id = $('refundId').value.trim();
+        if (!id) return alert('Refund request ID required');
+        const r = await api('POST', `/api/refunds/${id}/decline`, {
+            staffUserId: 1, reason: $('refundDecisionReason').value
+        }, { 'X-Actor': 'support1' });
+        $('refundSummary').textContent = `Refund #${r.id} is now ${r.status}`;
+    }
+
+    // ---------- reconciliation ----------
+    async function doIngestSettlement() {
+        const body = {
+            billerId: Number($('reconBillerId').value),
+            businessDate: $('reconDate').value || new Date().toISOString().slice(0, 10),
+            fileName: $('reconFileName').value,
+            content: $('reconCsv').value
+        };
+        try {
+            const f = await api('POST', '/api/reconciliation/settlement-files', body);
+            $('reconFileId').value = f.id;
+            $('reconSummary').textContent = `Ingested file #${f.id} with ${f.recordCount} record(s)`;
+        } catch (e) { alert('Ingest failed: ' + e.message); }
+    }
+
+    async function doProcessRecon() {
+        const id = $('reconFileId').value.trim();
+        if (!id) return alert('File ID required');
+        const rep = await api('POST', `/api/reconciliation/settlement-files/${id}/process`);
+        $('reconSummary').textContent =
+            `Reconciled file #${rep.settlementFileId}: matched=${rep.matchedCount}, differences=${(rep.differences || []).length}`;
+    }
+
+    async function doGetReconReport() {
+        const id = $('reconFileId').value.trim();
+        if (!id) return alert('File ID required');
+        const rep = await api('GET', `/api/reconciliation/settlement-files/${id}/report`);
+        $('reconSummary').textContent = `Report: matched=${rep.matchedCount}, differences=${(rep.differences || []).length}`;
+    }
+
+    async function doListDifferences() {
+        const list = await api('GET', '/api/reconciliation/differences');
+        $('reconSummary').textContent = `${Array.isArray(list) ? list.length : 0} difference(s)`;
+        if (Array.isArray(list) && list[0]) $('diffId').value = list[0].id;
+    }
+
+    async function doReviewDifference() {
+        const id = $('diffId').value.trim();
+        if (!id) return alert('Difference ID required');
+        const d = await api('POST', `/api/reconciliation/differences/${id}/review`, {
+            decision: $('diffDecision').value,
+            staffUserId: Number($('diffStaffId').value || 1),
+            reason: $('diffReason').value
+        }, { 'X-Actor': 'support1' });
+        $('reconSummary').textContent = `Difference #${d.id} -> ${d.reviewStatus}`;
+    }
+
+    // ---------- mock biller faults ----------
+    function faultBase(biller) {
+        return `/mock/${biller}`;
+    }
+
+    async function doSetFault() {
+        const biller = $('faultBiller').value;
+        const body = {
+            mode: $('faultMode').value,
+            delayMs: Number($('faultDelay').value || 0),
+            errorCode: $('faultError').value || 'ERR_MOCK_FAULT',
+            count: Number($('faultCount').value || 1),
+            target: $('faultTarget').value
+        };
+        if (biller === 'topupnet') {
+            body.callback = 'NONE';
+            body.callbackDelayMs = 0;
+        }
+        const res = await api('POST', `${faultBase(biller)}/__control/fault`, body);
+        $('faultSummary').textContent = `Fault applied to ${biller}: ${pretty(res)}`;
+    }
+
+    async function doResetFault() {
+        const biller = $('faultBiller').value;
+        const res = await api('POST', `${faultBase(biller)}/__control/reset`, {});
+        $('faultSummary').textContent = `Reset ${biller}: ${pretty(res)}`;
+    }
+
+    async function doGetFaultState() {
+        const biller = $('faultBiller').value;
+        const res = await api('GET', `${faultBase(biller)}/__control/state`);
+        $('faultSummary').textContent = `State ${biller}: ${pretty(res)}`;
+    }
+
+    async function faultPreset(biller, mode, delayMs, target) {
+        $('faultBiller').value = biller;
+        $('faultMode').value = mode;
+        $('faultDelay').value = delayMs;
+        $('faultTarget').value = target;
+        await doSetFault();
+    }
+
+    // ---------- admin / catalog / config ----------
+    async function doLoadBillers() {
+        const list = await api('GET', '/api/billers');
+        $('billerSummary').textContent = `${Array.isArray(list) ? list.length : 0} active biller(s) loaded (see response below)`;
+    }
+
+    async function doGetService() {
+        const sid = $('catalogServiceId').value.trim();
+        if (!sid) return alert('Service ID required');
+        const s = await api('GET', `/api/billers/services/${sid}`);
+        $('billerSummary').textContent = `Service ${s.id}: ${s.name} (${s.serviceType})`;
+    }
+
+    async function doCreateBiller() {
+        const body = {
+            code: $('newBillerCode').value,
+            name: $('newBillerName').value,
+            protocolType: $('newBillerProtocol').value
+        };
+        const b = await api('POST', '/api/admin/billers', body, { 'X-Actor': 'admin1', 'X-Role': 'ADMIN' });
+        $('billerSummary').textContent = `Created biller #${b.id} ${b.code}`;
+    }
+
+    async function doListConfig() {
+        const list = await api('GET', '/api/config');
+        $('configSummary').textContent = `${Array.isArray(list) ? list.length : 0} config entries loaded`;
+    }
+
+    async function doUpdateConfig() {
+        const key = $('configKey').value.trim();
+        if (!key) return alert('Config key required');
+        const res = await api('PUT', `/api/config/${encodeURIComponent(key)}`, {
+            value: $('configValue').value,
+            reason: $('configReason').value
+        }, { 'X-Actor': 'admin1' });
+        $('configSummary').textContent = `${res.key} = ${res.value}`;
+    }
+
+    // ---------- demo presets ----------
+    async function presetCustomerThenInquire() {
+        await createCustomerAndTopUp();
+        await faultPreset('electroco', 'NORMAL', 0, 'both');
+        $('serviceId').value = '1';
+        $('fieldName').value = 'meterNumber';
+        $('fieldValue').value = 'M-1001';
+        $('inquiryAmount').value = '';
+        await doInquire();
+    }
+
+    async function presetElectroCoSuccess() {
+        await faultPreset('electroco', 'NORMAL', 0, 'both');
+        if (!$('inquiryRef').value) await doInquire();
+        newKey();
+        await doPay();
+    }
+
+    async function presetAquaRefuseAndPay() {
+        // AquaCo service is usually id 2 in V8 seed; adjust if needed
+        await faultPreset('aquaco', 'REFUSE', 0, 'pay');
+        $('serviceId').value = '2';
+        $('fieldName').value = 'accountNumber';
+        $('fieldValue').value = 'W-2001';
+        await doInquire();
+        newKey();
+        await doPay();
+    }
+
+    async function presetElectroCoTimeout() {
+        await faultPreset('electroco', 'DELAY', 12000, 'pay');
+        $('serviceId').value = '1';
+        $('fieldName').value = 'meterNumber';
+        $('fieldValue').value = 'M-1001';
+        await doInquire();
+        newKey();
+        await doPay();
+        await faultPreset('electroco', 'NORMAL', 0, 'both');
+    }
+
+    // ---------- init ----------
+    (function init() {
+        $('reconDate').value = new Date().toISOString().slice(0, 10);
+        newKey();
+        syncContextFromInputs();
+        checkHealth();
+    })();
+</script>
+</body>
+</html>
