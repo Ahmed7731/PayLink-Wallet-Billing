@@ -2,10 +2,10 @@ package com.paylink.support;
 
 import com.paylink.billercatalog.api.BillerServiceView;
 import com.paylink.common.Money;
-import com.paylink.payment.application.BillerAnswer;
-import com.paylink.payment.application.BillerGateway;
-import com.paylink.payment.application.BillerOutcome;
-import com.paylink.payment.application.InquiryAnswer;
+import com.paylink.payment.api.BillerAnswer;
+import com.paylink.payment.api.BillerGateway;
+import com.paylink.payment.api.BillerOutcome;
+import com.paylink.payment.api.InquiryAnswer;
 
 /**
  * A biller for the tests of the payment flow. The test sets what the biller says and reads how often it was called,

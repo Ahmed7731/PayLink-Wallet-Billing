@@ -1,4 +1,4 @@
-package com.paylink.payment.application;
+package com.paylink.payment.api;
 
 import com.paylink.common.Money;
 

@@ -1,4 +1,4 @@
-package com.paylink.payment.application;
+package com.paylink.payment.api;
 
 /**
  * The answer of a biller to a payment or to a status query. billerReference is the reference of the biller itself,

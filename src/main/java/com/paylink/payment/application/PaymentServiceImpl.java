@@ -20,8 +20,12 @@ import com.paylink.fees.api.FeeService;
 import com.paylink.fraud.api.FraudCheckService;
 import com.paylink.fraud.api.FraudContext;
 import com.paylink.fraud.api.FraudResult;
+import com.paylink.payment.api.BillerAnswer;
 import com.paylink.payment.api.BillerCallbackCommand;
+import com.paylink.payment.api.BillerGateway;
+import com.paylink.payment.api.BillerOutcome;
 import com.paylink.payment.api.InitiatePaymentCommand;
+import com.paylink.payment.api.InquiryAnswer;
 import com.paylink.payment.api.InquiryCommand;
 import com.paylink.payment.api.InquiryView;
 import com.paylink.payment.api.PaymentService;
@@ -46,24 +50,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * The payment flow of section 2.2 of the brief (FR-8 to FR-14, FR-17, FR-27).
- *
- * One payment, step by step:
- * <ol>
- *   <li>the inquiry is read and the bill is asked again at the biller, so a changed bill is refused (FR-9)</li>
- *   <li>the fee is quoted again from the current rules</li>
- *   <li>the payment row is saved as Initiated, together with its idempotency key (FR-10)</li>
- *   <li>the fraud checks and the hold run in one locked step (FR-12, FR-18)</li>
- *   <li>the payment becomes SentToBiller and only then is the biller called, outside any database transaction</li>
- *   <li>the answer is applied: Completed, Failed and then Refunded, or Unknown with the money still held</li>
- * </ol>
- *
- * It has no Spring code, so the whole flow can be tested on in-memory storage.
- */
 public class PaymentServiceImpl implements PaymentService {
 
-    /** The actor written in the ledger and the audit log for the money of a payment. */
     public static final String ACTOR = "payment-service";
 
     private static final int MAX_KEY_LENGTH = 100;
@@ -241,8 +229,11 @@ public class PaymentServiceImpl implements PaymentService {
             return toView(payment);
         }
         BillerServiceView service = catalog.getService(payment.billerServiceId());
-        BillerAnswer answer = new BillerAnswer(outcome, command.billerReference(),
-                command.reason() == null ? "The biller refused the payment" : command.reason());
+        String callbackReason = command.reason();
+        if (callbackReason == null || callbackReason.isBlank()) {
+            callbackReason = outcome == BillerOutcome.REFUSED ? "The biller refused the payment" : null;
+        }
+        BillerAnswer answer = new BillerAnswer(outcome, command.billerReference(), callbackReason);
         audit.record("BILLER", "biller-callback", "CALLBACK_" + outcome, "payment", payment.id().toString(),
                 "Callback " + command.eventId() + " of the biller");
         return toView(apply(payment, service, answer));
@@ -308,7 +299,6 @@ public class PaymentServiceImpl implements PaymentService {
         return store.listRefundRequests(status).stream().map(PaymentServiceImpl::toView).toList();
     }
 
-    /** Saves the payment and its key in one transaction. False when another request already used the key. */
     private boolean claim(Payment payment, String key, String fingerprint) {
         try {
             return store.inTransaction(() -> {
@@ -326,7 +316,6 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
-    /** A repeated request returns the payment of the first one, without moving money (FR-10). */
     private PaymentView replay(IdempotencyRecord record, String fingerprint) {
         if (!record.requestFingerprint().equals(fingerprint)) {
             throw ApiException.conflict("IDEMPOTENCY_KEY_CONFLICT",
@@ -338,7 +327,6 @@ public class PaymentServiceImpl implements PaymentService {
         return toView(existing);
     }
 
-    /** Checks the fraud rules and holds the money in one locked step (FR-12, FR-18). */
     private Payment run(Payment payment, BillerServiceView service, AccountView account, BillInquiry inquiry) {
         Reason reason = new Reason();
         UUID walletId = account.walletId();
@@ -370,7 +358,7 @@ public class PaymentServiceImpl implements PaymentService {
                 "Sent to " + service.billerCode() + " " + service.name());
         BillerAnswer answer;
         try {
-            answer = billers.pay(service, sent.reference(), inquiry.inputValues(), sent.totalAmount());
+            answer = billers.pay(service, sent.reference(), inquiry.inputValues(), sent.billAmount());
         } catch (RuntimeException e) {
             answer = new BillerAnswer(BillerOutcome.UNKNOWN, sent.reference(),
                     "The biller did not answer in time");
@@ -382,7 +370,7 @@ public class PaymentServiceImpl implements PaymentService {
         Payment current = saveBillerReference(payment, answer.billerReference());
         switch (answer.outcome()) {
             case CONFIRMED:
-                return complete(current, service);
+                return complete(current, service, answer.reason());
             case REFUSED:
                 return fail(current, answer.reason());
             case UNKNOWN:
@@ -392,10 +380,11 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
-    /** The biller confirmed: the hold is captured, the fee and the commission are credited, the event is sent. */
-    private Payment complete(Payment payment, BillerServiceView service) {
+    private Payment complete(Payment payment, BillerServiceView service, String reason) {
         Payment completed = store.inTransaction(() -> {
-            Payment current = transition(payment, PaymentStatus.COMPLETED, "The biller confirmed the payment");
+            String why = reason == null || reason.isBlank()
+                    ? "The biller confirmed the payment" : reason;
+            Payment current = transition(payment, PaymentStatus.COMPLETED, why);
             wallets.capture(current.id(), ACTOR);
             CommissionCredit commission = fees.recordCommission(current.id(), current.agentId(),
                     current.feeAmount(), ACTOR);
@@ -417,7 +406,6 @@ public class PaymentServiceImpl implements PaymentService {
         return completed;
     }
 
-    /** The biller refused: Failed, the whole hold is released, then Refunded (FR-12, hard case 3). */
     private Payment fail(Payment payment, String reason) {
         String why = reason == null || reason.isBlank() ? "The biller refused the payment" : reason;
         Payment failed = transition(payment, PaymentStatus.FAILED, why);
@@ -430,7 +418,6 @@ public class PaymentServiceImpl implements PaymentService {
         return refunded;
     }
 
-    /** Saves the reference of the biller once, so a callback or a status query can use it (decision D-08). */
     private Payment saveBillerReference(Payment payment, String billerReference) {
         if (billerReference == null || billerReference.isBlank()
                 || billerReference.equals(payment.billerReference())) {
@@ -439,7 +426,6 @@ public class PaymentServiceImpl implements PaymentService {
         return store.updatePayment(payment.withBillerReference(billerReference, clock.instant()));
     }
 
-    /** The biller said nothing: the money stays held until a callback or a status query says what happened. */
     private Payment markUnknown(Payment payment) {
         if (payment.status() == PaymentStatus.UNKNOWN) {
             return payment;
@@ -450,10 +436,6 @@ public class PaymentServiceImpl implements PaymentService {
         return unknown;
     }
 
-    /**
-     * Changes the state of the payment. The row is read with a lock first, so a callback and a status query cannot
-     * both move the same payment.
-     */
     private Payment transition(Payment payment, PaymentStatus target, String reason) {
         return store.inTransaction(() -> {
             Payment current = store.lockPayment(payment.id()).orElseThrow(
@@ -466,7 +448,6 @@ public class PaymentServiceImpl implements PaymentService {
         });
     }
 
-    /** The bill at the biller must still be the bill the customer saw (FR-9 scenario 3). */
     private void requireSameQuoteAtBiller(BillerServiceView service, BillInquiry inquiry) {
         InquiryAnswer fresh = billers.inquire(service, inquiry.inputValues(), requestedAmount(service, inquiry));
         if (!fresh.found() || !fresh.billAmount().equals(inquiry.billAmount())) {
@@ -474,10 +455,6 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
-    /**
-     * The amount the biller needs to answer. A mobile top-up has no bill at the biller: the customer chooses the
-     * amount (decision A-16). Every other service is asked for its own bill, so a changed bill is seen.
-     */
     private static Money requestedAmount(BillerServiceView service, BillInquiry inquiry) {
         return service.serviceType() == ServiceType.MOBILE ? inquiry.billAmount() : Money.ZERO;
     }
@@ -518,10 +495,6 @@ public class PaymentServiceImpl implements PaymentService {
         throw ApiException.badRequest("INVALID_OUTCOME", "The outcome must be CONFIRMED or REFUSED");
     }
 
-    /**
-     * A short hash of the details of the request. Two requests with the same key but another amount or another
-     * service are refused instead of returning the first payment (decision D-08).
-     */
     private static String fingerprint(UUID accountId, long billerServiceId, BillInquiry inquiry, UUID agentId) {
         String text = accountId + "|" + billerServiceId + "|" + inquiry.inquiryReference() + "|"
                 + inquiry.billAmount() + "|" + inquiry.feeAmount() + "|" + agentId;
@@ -533,7 +506,6 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
-    /** The reference the customer sees, for example PL-5F0C9D2E. It is unique by the database constraint. */
     private static String newPaymentReference() {
         return "PL-" + shortId();
     }
@@ -566,13 +538,11 @@ public class PaymentServiceImpl implements PaymentService {
                 r.decisionReason(), r.requestedAt(), r.decidedAt());
     }
 
-    /** Thrown inside the transaction of {@link #claim} so the payment row of the losing request is rolled back. */
     private static final class KeyTaken extends RuntimeException {
 
         private static final long serialVersionUID = 1L;
     }
 
-    /** A one-element holder for the reason a payment was rejected, filled inside the locked wallet step. */
     private static final class Reason {
 
         private String value = "The payment was rejected";

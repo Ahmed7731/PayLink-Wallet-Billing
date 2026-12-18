@@ -9,12 +9,14 @@ import com.paylink.common.events.EventPublisher;
 import com.paylink.fees.api.FeeService;
 import com.paylink.fraud.api.FraudCheckService;
 import com.paylink.payment.api.PaymentService;
-import com.paylink.payment.application.BillerGateway;
+import com.paylink.payment.api.BillerGateway;
 import com.paylink.payment.application.PaymentEventPublisher;
 import com.paylink.payment.application.PaymentServiceImpl;
 import com.paylink.payment.application.PaymentStore;
 import com.paylink.payment.infrastructure.MockBillerGateway;
 import java.time.Clock;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -31,7 +33,7 @@ public class PaymentConfiguration {
     }
 
     /** The mock billers of this phase. The real adapters of the Biller Integration module implement the same port. */
-    @Bean
+    @ConditionalOnMissingBean(BillerGateway.class)
     public BillerGateway billerGateway() {
         return new MockBillerGateway();
     }
