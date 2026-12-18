@@ -20,19 +20,22 @@ spring:
     password: ${RABBITMQ_PASSWORD:paylink_dev_password}
     listener:
       simple:
-        default-requeue-rejected: false
         retry:
           enabled: true
           max-attempts: 3
-          initial-interval: 1s
+          initial-interval: 1000ms
+        default-requeue-rejected: false
+
+paylink:
+  biller:
+    base-url: ${BILLER_BASE_URL:http://localhost:8080}
+    timeout-seconds: ${BILLER_TIMEOUT_SECONDS:10}
+    callback-secret: ${BILLER_CALLBACK_SECRET:dev-secret}
+    electroco:
+      signing-secret: ${ELECTROCO_SIGNING_SECRET:electroco-v2-signing-secret}
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info
-paylink:
-  notifications:
-    max-retries: 3
-    retry-delay: PT1M
-    poll-interval-ms: 30000
