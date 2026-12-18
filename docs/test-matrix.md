@@ -1,24 +1,14 @@
-# Test matrix: the 8 hard cases
+# Automated tests for the eight hard cases
 
-Each hard case in section 2.7 of the brief needs at least one automated test that is green in CI.
-Status values: **written** (exists and passes), **partly** (a lower-level version exists), **planned**.
+These are implementation pointers, not pass results. Record status from the exact submission commit.
 
-| # | Situation | Required outcome | Test (class) | Layer | Status | Needs |
-|---|---|---|---|---|---|---|
-| 1 | The app sends the same payment twice | One payment, one charge; the second request returns the first result | `HardCase1DuplicatePaymentTest` | Integration (API + database) | planned | Payments: idempotency (FR-10) |
-| 2 | ElectroCo takes 12 seconds | Payment becomes Unknown, the customer is told it is processing, the money stays held | `HardCase2BillerTimeoutTest` | Integration with the ElectroCo mock set to 12 s | planned | Billers: timeout (FR-13), mock biller |
-| 3 | AquaCo refuses with an error code | Payment becomes Failed, the hold is released, the customer gets an SMS with a clear reason | `HardCase3BillerRefusalTest` | Integration | planned | Billers: AquaCo adapter, FR-12 |
-| 4 | Two payments hit one wallet at once and it covers only one | One succeeds, one is Rejected, the balance never goes negative | `HardCase4ConcurrentWalletTest` | Integration (database) | planned | Wallet + hold with locking (FR-12) |
-| 5 | The SMS provider is down when a payment completes | The payment still completes; the SMS is retried 3 times and marked undelivered | `HardCase5SmsDownTest` (notifications package) | Unit, with a stand-in payment | **partly** | Payments publishing its result through `PaymentEventPublisher`, then the same scenario end to end |
-| 6 | TopUpNet calls the callback twice with "success" | The payment completes once; the second callback is ignored and logged | `HardCase6DuplicateCallbackTest` | Integration | planned | Billers: callback handler (FR-14) |
-| 7 | The settlement file lists a payment PayLink has as Failed | The difference is flagged in the reconciliation report | `HardCase7ReconciliationTest` | Integration | planned | Reconciliation (FR-26) |
-| 8 | A new biller must be added | Only a new integration and configuration are added; other modules are unchanged | `HardCase8NewBillerTest` plus a script that fails if a file outside the integration module changed | Build check | planned | Biller adapter factory (FR-15) |
-
-Related notification checks that already exist (all green in the local run, see `docs/testing.md`):
-
-- FR-22: SMS and push on completed and failed payments (`NotificationServiceTest`).
-- FR-23: 3 retries, then undelivered (`NotificationRetryTest`).
-- A replayed payment event sends nothing new (`DuplicateEventTest`).
-
-Put the hard case tests in `src/test/java/com/paylink/hardcases/`, one class per case, named as above,
-so the TA can find them from this table.
+| # | Actual test | What it checks and what remains |
+|---|---|---|
+| 1 | `PaymentIdempotencyTest`; `scripts/smoke.py` | In-memory test asserts the first payment is returned without a second charge. The smoke test replays over HTTP and checks the PostgreSQL wallet balance. |
+| 2 | `HardCase2TimeoutIntegrationTest` | HTTP mock delays 12 seconds, payment becomes Unknown and the hold remains. `PaymentView` exposes a customer-facing `statusMessage`; read it on the live API. |
+| 3 | `HardCase3AquaRefusalIntegrationTest`; `scripts/smoke.py` | Unit/integration test asserts Failed then Refunded and funds released. Compose test adds the broker-delivered SMS reason. |
+| 4 | `HardCase4ConcurrentPaymentsTest`; `HardCase4ConcurrentReservationsTest`; `scripts/smoke.py` | The Java tests use in-memory stores. Compose exercises simultaneous API calls against PostgreSQL and checks one Completed, one Rejected and no negative balance. |
+| 5 | `HardCase5SmsDownTest` | Observer test fakes a completed payment. It asserts push succeeds and SMS is attempted four times (first attempt plus three retries), ending Undelivered. Check retry persistence separately on the stack. |
+| 6 | `HardCase6DuplicateCallbackIntegrationTest` | First callback completes the payment; second is ignored and logged, using test storage. The Compose test adds one live TopUpNet callback. |
+| 7 | `ReconciliationHardCase7Test`; `scripts/smoke.py` | Tests flag a settlement contradicting a failed payment. Compose checks a real RabbitMQ consumer produces a settlement report without manual processing. |
+| 8 | `HardCase8NewBillerTest` | Exercises a new test adapter and catalog config. In the report, link the actual integration-only change diff as supporting evidence. |

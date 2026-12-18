@@ -9,7 +9,7 @@ Publish an event only after the database transaction has been committed.
 |---|---|---|---|
 | `PaymentCompleted` | Payment Processing | the payment reached Completed | Notifications (receipt SMS and push) |
 | `PaymentFailed` | Payment Processing | the payment became Failed | Notifications (SMS with the reason) |
-| `PaymentUnknown` | Payment Processing | the biller did not answer in time, the money stays held | Notifications (message "being processed") |
+| `PaymentUnknown` | Payment Processing | the biller did not answer in time, the money stays held | Payment API (`statusMessage`; no SMS or push) |
 | `PaymentRefunded` | Payment Processing | a failed payment was refunded, the hold was released | Notifications |
 | `SettlementFileReceived` | Biller Integration | a settlement file of a biller arrived | Reconciliation |
 
@@ -21,6 +21,7 @@ Publish an event only after the database transaction has been committed.
   "paymentId": "5f0c9d2e-3b1a-4c7e-9a55-0d7d3c9f1a11",
   "reference": "PL-5F0C9D2E",
   "accountId": "a3a4b8f2-1c0e-4a52-8f54-77c5e1d2b9aa",
+  "billAmount": 350.00,
   "totalAmount": 352.50,
   "billerCode": "ELECTROCO",
   "occurredAt": "2026-12-10T10:15:30Z"
@@ -29,8 +30,8 @@ Publish an event only after the database transaction has been committed.
 
 | Event | Fields |
 |---|---|
-| `PaymentCompleted` | `paymentId`, `reference`, `accountId`, `totalAmount`, `billerCode`, `occurredAt` |
-| `PaymentFailed` | `paymentId`, `reference`, `accountId`, `reason`, `occurredAt` |
+| `PaymentCompleted` | `paymentId`, `reference`, `accountId`, `billAmount`, `totalAmount`, `billerCode`, `occurredAt` |
+| `PaymentFailed` | `paymentId`, `reference`, `accountId`, `billAmount`, `totalAmount`, `reason`, `occurredAt` |
 | `PaymentUnknown` | `paymentId`, `reference`, `accountId`, `occurredAt` |
 | `PaymentRefunded` | `paymentId`, `reference`, `accountId`, `amount`, `occurredAt` |
 | `SettlementFileReceived` | `settlementFileId`, `billerId`, `businessDate`, `occurredAt` |
@@ -59,12 +60,7 @@ application and `RabbitEventForwarder` sends it to the broker after the database
 (or at once when there is no transaction). If the broker is down the error is logged and the payment is not affected,
 but the event is lost until an outbox table is added (ADR 0004).
 
-How to listen (Notifications and Reconciliation):
-
-```java
-@RabbitListener(queues = BrokerTopology.NOTIFICATIONS_QUEUE)
-public void onPaymentEvent(PaymentCompleted event) { ... }
-```
+`NotificationRabbitListener` maps completed and failed events to the local observer; Unknown and Refunded are ignored for SMS/push. `ReconciliationRabbitListener` processes settlement files. Notifications persist rendered text, attempts and delivery status before the retry scheduler reads them.
 
 A listener method takes one event class as its parameter. Messages are JSON, and only classes of the package
 `com.paylink.common.events` are accepted. A listener that throws is retried 3 times (`application.yml`) and then

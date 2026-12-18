@@ -1,53 +1,31 @@
-# Test and coverage report
+# Test and coverage evidence
 
-PayLink, Phase 2. Filled in from the pipeline run of the `final` tag.
+Use the exact commit that will carry `final`. Nothing from the submission repair was executed before handoff.
 
-| Item | Value | Source |
-|---|---|---|
-| Commit and tag | | `git rev-parse --short final` |
-| Pipeline run | | GitHub, Actions |
-| Tests run, passed, failed | | Actions run log |
-| Line coverage of domain classes | | Job summary and the `jacoco-report` artifact |
-| Rule | at least 70% | `pom.xml`, execution `coverage-check` |
-
-## Hard cases
-
-| # | Test class | Result in CI |
-|---|---|---|
-| 1 | `HardCase1DuplicatePaymentTest` | |
-| 2 | `HardCase2BillerTimeoutTest` | |
-| 3 | `HardCase3BillerRefusalTest` | |
-| 4 | `HardCase4ConcurrentWalletTest` | |
-| 5 | `HardCase5SmsDownTest` (and the end-to-end version) | |
-| 6 | `HardCase6DuplicateCallbackTest` | |
-| 7 | `HardCase7ReconciliationTest` | |
-| 8 | `HardCase8NewBillerTest` | |
-
-## Load test (NFR-2)
-
-| Item | Value |
+| Evidence | Put the observed result here |
 |---|---|
-| Date, laptop (CPU, memory) | |
-| Rate reached (payments per second) | |
-| Duration | 60 seconds |
-| Error rate | |
-| Total payments | |
-| Bottleneck found, if the target was missed | |
+| Commit SHA and Actions run URL | Pending final run |
+| Unit/integration tests run, failed, skipped | Pending Surefire artifact |
+| Domain line coverage (brief requires above 70%) | Pending JaCoCo artifact or CI job summary |
+| Live API operation count, Compose smoke and deploy | Pending Docker and main deploy jobs |
+| Load throughput, duration, errors and machine details | Not measured in this package |
 
-## TDD evidence: notification retry
+See [test matrix](test-matrix.md) for real test class names. Record each of the eight results, including the tests
+that use fake or in-memory storage. A green Health check or an in-memory test is not proof of a live PostgreSQL case.
 
-| Step | Commit message |
-|---|---|
-| Red | `test: retry failed notifications 3 times, hard case 5 (red)` |
-| Green | `feat: retry failed notifications up to 3 times, then mark undelivered (green)` |
-| Refactor | `refactor: move retry count and delay into RetryPolicy` |
+## TDD evidence
 
-Email channel (three commits):
+Find the actual red, green and refactor SHAs in the team's GitHub history. Candidate cycles from the prior project
+notes are wallet never-negative, notification retry and email channel. Use only cycles the history supports.
 
-| Step | Commit message |
-|---|---|
-| Red | `test: send an email notification when an email provider is configured (red)` |
-| Green | `feat: send an email notification when an email provider is configured (green)` |
-| Refactor | `refactor: work out the channels once in the constructor` |
+| Feature | Test first (red SHA) | Implementation (green SHA) | Cleanup (refactor SHA) |
+|---|---|---|---|
+| Wallet never-negative | Pending | Pending | Pending |
+| Notification retry | Pending | Pending | Pending |
+| Email channel (confirm) | Pending | Pending | Pending |
 
-A further cycle covers a replayed payment event: `test: a replayed payment event must not notify twice (red)`, then `fix: ignore a replayed payment event (green)`.
+## NFR evidence
+
+Use `docs/parts/nfr.md` for targets and record observed values for correctness, performance, resilience,
+modifiability, auditability and testability. Mark unmeasured targets clearly. `tests/load` is a starting point,
+not a run result or a complete current load harness.

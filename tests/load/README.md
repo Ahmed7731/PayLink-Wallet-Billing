@@ -5,6 +5,8 @@ Team target on top: fewer than 1% technical errors. That is 6,000 payments in th
 
 ## Before you run it
 
+This is a placeholder harness, not submission evidence. The current demo has no login-token endpoint and Payment Processing expects an inquiry reference. Update the drivers and fixture setup against live OpenAPI before measuring.
+
 1. Start the stack with the mock billers: `docker compose up -d --build`.
 2. Create enough funded customers. 6,000 payments of 10.00 EGP need 60,000 EGP in total and the daily
    limit is 5,000 EGP for basic customers, so use at least 100 verified customers with enough balance
