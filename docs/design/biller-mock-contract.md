@@ -54,3 +54,22 @@ For TopUpNet also: `"callback":"success|failed|none|duplicate"`, `"callbackDelay
     "idempotencyKey": "cust-3-key-1",
     "reason": "only when failed"
   }
+  ## ElectroCo (v2) — REST/JSON, fast, signed
+
+- Base path: `/mock/electroco/v2`
+- All v2 requests carry `X-ElectroCo-Signature: <hex HMAC-SHA256>`
+  over `METHOD + "\n" + PATH + "\n" + BODY` using
+  `paylink.biller.electroco.signing-secret` (default `electroco-v2-signing-secret`).
+- Amounts on the wire are integer **piasters** (e.g. `35000` for `350.00 EGP`).
+- `POST /mock/electroco/v2/inquiry`
+  request: `{"meter":"M-1001"}`
+  response: `{"billRef":"EC-9001","billAmountPiasters":35000}`
+  error: `ERR_METER_REQUIRED`, `ERR_METER_NOT_FOUND`, `ERR_INVALID_SIGNATURE` (401)
+- `POST /mock/electroco/v2/pay`
+  request: `{"billRef":"EC-9001","amountPiasters":35000,"paymentReference":"PL-...","idempotencyKey":"..."}`
+  response: `{"status":"confirmed","billerReference":"EC-9001-PAY-PL-..."}` or
+  `{"status":"refused","errorCode":"...","reason":"..."}`
+- `POST /mock/electroco/v2/status`
+  request: `{"billerReference":"..."}`
+  response: `{"status":"confirmed|refused|unknown","billerReference":"..."}`
+- Fault control stays at `/mock/electroco/__control/fault`, `/state`, `/reset`.
