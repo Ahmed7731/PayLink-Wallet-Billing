@@ -34,7 +34,7 @@ import java.util.function.Supplier;
 public class WalletServiceImpl implements WalletService {
 
     private static final Set<EntryType> CREDIT_TYPES = Set.of(EntryType.FEE_INCOME, EntryType.COMMISSION,
-            EntryType.REFUND);
+            EntryType.REFUND, EntryType.BILLER_PAYABLE);
 
     private final WalletStore store;
     private final AuditRecorder audit;
@@ -140,7 +140,7 @@ public class WalletServiceImpl implements WalletService {
                                   String actor) {
         requirePositive(amount);
         if (type == null || !CREDIT_TYPES.contains(type)) {
-            throw ApiException.badRequest("INVALID_ENTRY_TYPE", "credit accepts FEE_INCOME, COMMISSION or REFUND");
+            throw ApiException.badRequest("INVALID_ENTRY_TYPE", "credit accepts FEE_INCOME, COMMISSION, REFUND or BILLER_PAYABLE");
         }
         requireWallet(walletId);
         return store.inLockedWallet(walletId, () -> toView(appendEntry(walletId, paymentId, null, Bucket.AVAILABLE,

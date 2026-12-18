@@ -18,6 +18,9 @@ public interface WalletService {
     /** The wallet of PayLink itself that receives the service fees. */
     UUID FEE_INCOME_WALLET_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
+    /** Principal owed to billers on completed payments. */
+    UUID BILLER_PAYABLE_WALLET_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+
     WalletBalance getBalance(UUID walletId);
 
     /** Newest entries first. Pages start at 0. */

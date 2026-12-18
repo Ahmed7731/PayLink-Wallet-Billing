@@ -11,6 +11,7 @@ public final class Notification {
     private final UUID paymentId;
     private final UUID accountId;
     private final Channel channel;
+    private final String templateCode;
     private final String message;
     private final Instant createdAt;
     private NotificationStatus status;
@@ -18,19 +19,32 @@ public final class Notification {
     private Instant lastAttemptAt;
 
     private Notification(
-            UUID paymentId, UUID accountId, Channel channel, String message, Instant createdAt) {
-        this.id = UUID.randomUUID();
+            UUID id, UUID paymentId, UUID accountId, Channel channel, String templateCode, String message,
+            Instant createdAt, NotificationStatus status, int attempts, Instant lastAttemptAt) {
+        this.id = Objects.requireNonNull(id, "id");
         this.paymentId = Objects.requireNonNull(paymentId, "paymentId");
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.channel = Objects.requireNonNull(channel, "channel");
+        this.templateCode = Objects.requireNonNull(templateCode, "templateCode");
         this.message = Objects.requireNonNull(message, "message");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
-        this.status = NotificationStatus.PENDING;
+        this.status = Objects.requireNonNull(status, "status");
+        this.attempts = attempts;
+        this.lastAttemptAt = lastAttemptAt;
     }
 
     public static Notification create(
-            UUID paymentId, UUID accountId, Channel channel, String message, Instant now) {
-        return new Notification(paymentId, accountId, channel, message, now);
+            UUID paymentId, UUID accountId, Channel channel, String templateCode, String message, Instant now) {
+        return restore(UUID.randomUUID(), paymentId, accountId, channel, templateCode, message, now,
+                NotificationStatus.PENDING, 0, null);
+    }
+
+    /** Rehydrates a saved notification without resetting its retry state. */
+    public static Notification restore(
+            UUID id, UUID paymentId, UUID accountId, Channel channel, String templateCode, String message,
+            Instant createdAt, NotificationStatus status, int attempts, Instant lastAttemptAt) {
+        return new Notification(id, paymentId, accountId, channel, templateCode, message, createdAt,
+                status, attempts, lastAttemptAt);
     }
 
     public void markSent(Instant now) {
@@ -62,6 +76,10 @@ public final class Notification {
 
     public Channel channel() {
         return channel;
+    }
+
+    public String templateCode() {
+        return templateCode;
     }
 
     public String message() {

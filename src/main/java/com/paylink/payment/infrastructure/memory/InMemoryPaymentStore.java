@@ -153,6 +153,11 @@ public class InMemoryPaymentStore implements PaymentStore {
     }
 
     @Override
+    public Optional<RefundRequest> lockRefundRequest(long requestId) {
+        return findRefundRequest(requestId);
+    }
+
+    @Override
     public Optional<RefundRequest> findOpenRefundOf(UUID paymentId) {
         return refunds.values().stream()
                 .filter(r -> r.paymentId().equals(paymentId))

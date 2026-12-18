@@ -60,7 +60,7 @@ Limits to know:
 - Database changes (Flyway migrations) are not undone. A migration must stay compatible with the
   previous application version for the rollback to be safe.
 
-## Open decisions
+## Local demo components
 
-- The broker (RabbitMQ in `docker-compose.yml`) is a proposal until the architecture lead confirms it
-  in an ADR. The mock billers are added to the compose file by their owner.
+RabbitMQ is documented in ADR 0004. The three HTTP mock billers run inside the app.
+The hosted Compose job also runs `python3 scripts/smoke.py` against the disposable stack.

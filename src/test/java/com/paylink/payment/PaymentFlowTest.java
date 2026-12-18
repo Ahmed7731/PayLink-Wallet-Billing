@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.paylink.accounts.api.AccountView;
 import com.paylink.accounts.api.HoldStatus;
+import com.paylink.accounts.api.WalletService;
 import com.paylink.billercatalog.api.BillerServiceView;
 import com.paylink.common.Money;
 import com.paylink.fraud.api.FraudResult;
@@ -90,6 +91,8 @@ class PaymentFlowTest {
         assertEquals(Money.ZERO, fixture.held(sara));
         assertEquals(Money.of("2.50"), fixture.feeIncome());
         assertEquals(1, fixture.billers.payments);
+        assertEquals(Money.of("350.00"),
+                fixture.wallets.service.getBalance(WalletService.BILLER_PAYABLE_WALLET_ID).available());
         assertEquals(List.of("PaymentCompleted"), fixture.events.types());
         assertEquals(paid.reference(), fixture.billers.lastBillerReference);
     }

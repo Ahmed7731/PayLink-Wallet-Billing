@@ -70,6 +70,9 @@ jobs:
       - name: Wait for the health check
         run: bash scripts/health-check.sh
 
+      - name: Verify live API, PostgreSQL wallet and broker paths
+        run: python3 scripts/smoke.py
+
       - name: Show logs if something failed
         if: failure()
         run: docker compose logs

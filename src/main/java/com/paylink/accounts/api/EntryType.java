@@ -8,5 +8,6 @@ public enum EntryType {
     CHARGE,
     FEE_INCOME,
     COMMISSION,
+    BILLER_PAYABLE,
     REFUND
 }

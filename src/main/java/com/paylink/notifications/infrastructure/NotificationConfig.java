@@ -13,20 +13,20 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Wires the Notifications module. Payment Processing only needs the
- * {@link PaymentEventPublisher} bean: it publishes a result after the payment
- * state is saved and does not know who listens.
+ * Wires the Notifications module. The Rabbit listener adapts shared payment
+ * events to the local observer; Payment Processing does not call Notifications.
  */
 @Configuration
 @EnableScheduling
 public class NotificationConfig {
 
     @Bean
-    public NotificationRepository notificationRepository() {
-        return new InMemoryNotificationRepository();
+    public NotificationRepository notificationRepository(JdbcTemplate jdbc) {
+        return new JdbcNotificationRepository(jdbc);
     }
 
     @Bean
