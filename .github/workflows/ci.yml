@@ -21,14 +21,41 @@ jobs:
       - name: Lint (Checkstyle)
         run: mvn -B checkstyle:check
 
-      - name: Build, test and coverage report
+      # verify = compile, all unit and integration tests, JaCoCo report,
+      # and the 70% line-coverage check on domain classes (the build fails below 70%).
+      - name: Build, test and check coverage
         run: mvn -B verify
 
+      - name: Show domain coverage in the job summary
+        if: always()
+        run: |
+          if [ -f target/site/jacoco/jacoco.csv ]; then
+            awk -F, 'NR > 1 && $2 ~ /\.domain/ { missed += $8; covered += $9 }
+              END {
+                total = missed + covered
+                if (total == 0) { print "Domain line coverage: no domain classes yet" }
+                else { printf "Domain line coverage: %.1f%% (%d of %d lines)\n", 100 * covered / total, covered, total }
+              }' target/site/jacoco/jacoco.csv | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No JaCoCo report was produced" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload coverage report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
           path: target/site/jacoco
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: target/surefire-reports
+
+      - name: Build the application image
+        run: docker build -t paylink-app:ci .
 
   docker:
     runs-on: ubuntu-latest
@@ -41,19 +68,26 @@ jobs:
         run: docker compose up -d --build
 
       - name: Wait for the health check
-        run: |
-          for i in $(seq 1 40); do
-            if curl -fs http://localhost:8080/actuator/health; then
-              echo
-              echo "App is healthy"
-              exit 0
-            fi
-            sleep 3
-          done
-          echo "App did not become healthy"
-          docker compose logs
-          exit 1
+        run: bash scripts/health-check.sh
+
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs
 
       - name: Stop the stack
         if: always()
         run: docker compose down -v
+
+  # Runs only after a push to main (a merged pull request) and only on a team laptop
+  # that registered a self-hosted runner with the label "paylink-deploy"
+  # (see docs/deployment.md). Without that runner this job waits and does nothing.
+  deploy:
+    runs-on: [self-hosted, paylink-deploy]
+    needs: [build-and-test, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Deploy the full stack, check health, roll back on failure
+        run: bash scripts/deploy.sh
