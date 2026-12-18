@@ -13,6 +13,12 @@ import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+/**
+ * AquaCo speaks SOAP-shaped XML. The request body is built as text, so every value that comes from a customer or
+ * from our own references is escaped: without that, a value with a &lt; or an &amp; would break the document and a
+ * value that closes the tag could add elements of its own (XML injection).
+
+ */
 public class AquaCoAdapter implements BillerAdapter {
 
     private static final Pattern BILL_ID = Pattern.compile("<aqua:BillId>(.*?)</aqua:BillId>");
@@ -38,7 +44,7 @@ public class AquaCoAdapter implements BillerAdapter {
                 .findFirst()
                 .orElse("");
         String body = "<aqua:InquiryRequest xmlns:aqua=\"urn:aquaco:v1\">"
-                + "<aqua:AccountNumber>" + account + "</aqua:AccountNumber>"
+                + "<aqua:AccountNumber>" + escape(account) + "</aqua:AccountNumber>"
                 + "</aqua:InquiryRequest>";
         String xml = http.post()
                 .uri(baseUrl + "/mock/aquaco/inquiry")
@@ -58,10 +64,10 @@ public class AquaCoAdapter implements BillerAdapter {
     public PaymentResult pay(BillerRequest req) {
         try {
             String body = "<aqua:PaymentRequest xmlns:aqua=\"urn:aquaco:v1\">"
-                    + "<aqua:BillId>" + req.billId() + "</aqua:BillId>"
-                    + "<aqua:Amount>" + WireMoney.toWire(req.amount()) + "</aqua:Amount>"
-                    + "<aqua:PaymentReference>" + req.paymentReference() + "</aqua:PaymentReference>"
-                    + "<aqua:IdempotencyKey>" + req.idempotencyKey() + "</aqua:IdempotencyKey>"
+                    + "<aqua:BillId>" + escape(req.billId()) + "</aqua:BillId>"
+                    + "<aqua:Amount>" + escape(WireMoney.toWire(req.amount())) + "</aqua:Amount>"
+                    + "<aqua:PaymentReference>" + escape(req.paymentReference()) + "</aqua:PaymentReference>"
+                    + "<aqua:IdempotencyKey>" + escape(req.idempotencyKey()) + "</aqua:IdempotencyKey>"
                     + "</aqua:PaymentRequest>";
             String xml = http.post()
                     .uri(baseUrl + "/mock/aquaco/pay")
@@ -87,7 +93,7 @@ public class AquaCoAdapter implements BillerAdapter {
     public PaymentResult queryStatus(String billerReference) {
         try {
             String body = "<aqua:StatusRequest xmlns:aqua=\"urn:aquaco:v1\">"
-                    + "<aqua:BillerReference>" + billerReference + "</aqua:BillerReference>"
+                    + "<aqua:BillerReference>" + escape(billerReference) + "</aqua:BillerReference>"
                     + "</aqua:StatusRequest>";
             String xml = http.post()
                     .uri(baseUrl + "/mock/aquaco/status")
@@ -106,6 +112,26 @@ public class AquaCoAdapter implements BillerAdapter {
         } catch (RestClientException e) {
             return PaymentResult.unknown(billerReference);
         }
+    }
+
+    /** Escapes the five characters that may not appear in XML text, so a value can never end a tag. */
+    static String escape(String value) {
+        if (value == null) {
+            return "";
+        }
+        StringBuilder safe = new StringBuilder(value.length() + 16);
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            switch (c) {
+                case '&' -> safe.append("&amp;");
+                case '<' -> safe.append("&lt;");
+                case '>' -> safe.append("&gt;");
+                case '"' -> safe.append("&quot;");
+                case '\'' -> safe.append("&apos;");
+                default -> safe.append(c);
+            }
+        }
+        return safe.toString();
     }
 
     private static String match(Pattern pattern, String text) {
