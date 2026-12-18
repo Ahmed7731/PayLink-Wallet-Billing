@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: ${DB_USER:-paylink}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-paylink_dev_password}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - paylink-db-data:/var/lib/postgresql/data
     healthcheck:
@@ -21,20 +21,15 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-paylink}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-paylink_dev_password}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 10s
       retries: 10
 
-  # PLACEHOLDER: the mock billers (ElectroCo, AquaCo, TopUpNet) are added here by
-  # their owner, one service each, for example:
-  #   electroco-mock:
-  #     build: ./mock-billers/electroco
-  #     ports: ["9001:9001"]
-
+  # The three HTTP mock billers run inside the app under /mock.
   app:
     build: .
     image: paylink-app:${APP_TAG:-current}
@@ -54,7 +49,7 @@ services:
       RABBITMQ_USER: ${RABBITMQ_USER:-paylink}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-paylink_dev_password}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
 volumes:
   paylink-db-data:

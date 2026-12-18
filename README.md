@@ -6,14 +6,18 @@ Bill-payment and wallet backend (Java 21, Spring Boot, PostgreSQL).
 
 ```
 git clone https://github.com/Ahmed7731/PayLink-Wallet-Billing.git
-cd PayLink-Wallet-Billing
-docker compose up --build
+cd PayLink-Wallet-Billing && docker compose up --build
 ```
 
 Then open:
 
 - http://localhost:8080/api/health
 - http://localhost:8080/actuator/health
+- http://localhost:8080/swagger-ui.html (OpenAPI + interactive docs)
+
+This is a localhost demo with simulated providers and no user authentication. Do not expose its ports or use real cards or personal data.
+
+From a second terminal, run `python3 scripts/smoke.py` against a fresh disposable stack. See [verification and hand-in](CHANGES.md#what-to-verify-before-submitting).
 
 Stop everything with `docker compose down` (add `-v` to also delete the database data).
 
