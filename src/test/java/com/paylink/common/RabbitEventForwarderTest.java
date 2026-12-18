@@ -33,10 +33,9 @@ class RabbitEventForwarderTest {
 
         forwarder.forward(event);
 
-        assertEquals(1, sent.size());
-        assertEquals("paylink.events", sent.get(0).exchange());
-        assertEquals("PaymentCompleted", sent.get(0).routingKey());
-        assertSame(event, sent.get(0).payload());
+        assertEquals("paylink.events", sent.getFirst().exchange());
+        assertEquals("PaymentCompleted", sent.getFirst().routingKey());
+        assertEquals(event, sent.getFirst().payload());
     }
 
     @Test

@@ -1,35 +1,40 @@
 package com.paylink.reconciliation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.paylink.common.events.SettlementFileReceived;
-import com.paylink.reconciliation.ReconciliationConfiguration;
+import com.paylink.common.events.broker.BrokerSender;
+import com.paylink.common.events.broker.BrokerTopology;
+import com.paylink.common.events.broker.RabbitEventForwarder;
 import com.paylink.reconciliation.api.ReconciliationService;
 import com.paylink.reconciliation.infrastructure.broker.ReconciliationRabbitListener;
-import com.paylink.reconciliation.infrastructure.broker.SettlementFileRabbitForwarder;
 import java.time.Instant;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.mockito.ArgumentCaptor;
 
 class ReconciliationBrokerTest {
 
     @Test
     void forwarderSendsSettlementFileReceivedToRabbitMq() {
-        RabbitTemplate template = mock(RabbitTemplate.class);
-        SettlementFileRabbitForwarder forwarder = new SettlementFileRabbitForwarder(template);
+        BrokerSender sender = mock(BrokerSender.class);
+        RabbitEventForwarder forwarder = new RabbitEventForwarder(sender);
         SettlementFileReceived event = new SettlementFileReceived(77L, 1L,
                 LocalDate.of(2026, 12, 15), Instant.now());
 
-        forwarder.onSettlementFileReceived(event);
+        forwarder.forward(event);
 
-        verify(template).convertAndSend(
-                eq(ReconciliationConfiguration.EVENTS_EXCHANGE),
-                eq(ReconciliationConfiguration.SETTLEMENT_ROUTING_KEY),
-                eq(event));
+        ArgumentCaptor<String> exchangeCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> routingKeyCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object> payloadCaptor = ArgumentCaptor.forClass(Object.class);
+
+        verify(sender).send(exchangeCaptor.capture(), routingKeyCaptor.capture(), payloadCaptor.capture());
+
+        assertEquals(BrokerTopology.EXCHANGE, exchangeCaptor.getValue());
+        assertEquals(SettlementFileReceived.class.getSimpleName(), routingKeyCaptor.getValue());
+        assertEquals(event, payloadCaptor.getValue());
     }
 
     @Test

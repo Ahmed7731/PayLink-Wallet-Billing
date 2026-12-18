@@ -1,7 +1,7 @@
 package com.paylink.reconciliation.infrastructure.broker;
 
 import com.paylink.common.events.SettlementFileReceived;
-import com.paylink.reconciliation.ReconciliationConfiguration;
+import com.paylink.common.events.broker.BrokerTopology;
 import com.paylink.reconciliation.api.ReconciliationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +20,7 @@ public class ReconciliationRabbitListener {
         this.reconciliationService = reconciliationService;
     }
 
-    @RabbitListener(queues = ReconciliationConfiguration.RECONCILIATION_QUEUE)
+    @RabbitListener(queues = BrokerTopology.RECONCILIATION_QUEUE)
     public void onSettlementFileReceived(SettlementFileReceived event) {
         log.info("Reconciling settlement file {} (biller {}, date {})",
                 event.settlementFileId(), event.billerId(), event.businessDate());

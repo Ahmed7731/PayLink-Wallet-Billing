@@ -2,6 +2,7 @@ package com.paylink.common.events.broker;
 
 import com.paylink.common.events.DomainEvent;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
@@ -23,12 +24,13 @@ public class RabbitEventForwarder {
         this.sender = sender;
     }
 
-    @TransactionalEventListener(fallbackExecution = true)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void forward(DomainEvent event) {
         try {
             sender.send(BrokerTopology.EXCHANGE, event.eventType(), event);
         } catch (RuntimeException e) {
-            LOG.log(System.Logger.Level.ERROR, "Event " + event.eventType() + " could not be sent to the broker", e);
+            LOG.log(System.Logger.Level.ERROR,
+                    "Event " + event.eventType() + " could not be sent to the broker", e);
         }
     }
 }
