@@ -1,0 +1,58 @@
+package com.paylink.hardcases;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import com.paylink.accounts.api.AccountView;
+import com.paylink.accounts.api.WalletBalance;
+import com.paylink.billercatalog.api.BillerServiceView;
+import com.paylink.common.Money;
+import com.paylink.integration.AbstractIntegrationTest;
+import com.paylink.payment.api.InquiryView;
+import com.paylink.payment.api.PaymentStatus;
+import com.paylink.payment.api.PaymentView;
+import com.paylink.payment.web.PaymentController;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+/**
+ * Hard case 6: a duplicate success callback for an Unknown payment completes it
+ * once and ignores the second callback without changing any money.
+ */
+class HardCase6DuplicateCallbackTest extends AbstractIntegrationTest {
+
+    @Test
+    void duplicateSuccessCallbackCompletesPaymentOnlyOnce() {
+        AccountView sara = createCustomerWithBalance("1000.00");
+        BillerServiceView electricity = createElectricityService();
+        InquiryView inquiry = inquireElectricity(sara.id(), electricity.id(), "12345678");
+
+        ResponseEntity<PaymentView> payResponse = pay(
+                sara.id(), inquiry.inquiryReference(), "hc6-" + UUID.randomUUID());
+        assertEquals(HttpStatus.CREATED, payResponse.getStatusCode());
+        PaymentView unknown = payResponse.getBody();
+        assertNotNull(unknown);
+        assertEquals(PaymentStatus.UNKNOWN, unknown.status());
+
+        PaymentController.CallbackRequest callback = new PaymentController.CallbackRequest(
+                unknown.reference(), "event-" + UUID.randomUUID(), "CONFIRMED", null);
+
+        ResponseEntity<PaymentView> first = rest.postForEntity(
+                "/api/payments/callbacks", callback, PaymentView.class);
+        ResponseEntity<PaymentView> second = rest.postForEntity(
+                "/api/payments/callbacks", callback, PaymentView.class);
+
+        assertEquals(HttpStatus.OK, first.getStatusCode());
+        assertEquals(HttpStatus.OK, second.getStatusCode());
+        assertNotNull(first.getBody());
+        assertNotNull(second.getBody());
+        assertEquals(PaymentStatus.COMPLETED, first.getBody().status());
+        assertEquals(PaymentStatus.COMPLETED, second.getBody().status());
+
+        WalletBalance balance = getBalance(sara.walletId());
+        assertEquals(Money.of("647.50"), balance.available());
+        assertEquals(Money.ZERO, balance.held());
+    }
+}
