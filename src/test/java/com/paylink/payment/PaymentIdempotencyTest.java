@@ -14,6 +14,7 @@ import com.paylink.payment.api.InquiryCommand;
 import com.paylink.payment.api.PaymentStatus;
 import com.paylink.payment.api.PaymentView;
 import com.paylink.support.PaymentFixture;
+import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +58,17 @@ class PaymentIdempotencyTest {
         assertEquals(Money.of("647.50"), fixture.available(sara));
         assertEquals(4, fixture.payments.history(first.id()).size(),
                 "the history must not grow when the request is repeated");
+    }
+
+    @Test
+    void aCompletedPaymentCanBeReplayedAfterTheInquiryExpires() {
+        String inquiry = inquire();
+        PaymentView first = pay("key-expiry", inquiry);
+        fixture.clock.advance(Duration.ofDays(1));
+
+        assertEquals(first.id(), pay("key-expiry", inquiry).id());
+        assertEquals(1, fixture.billers.payments);
+        assertEquals(Money.of("647.50"), fixture.available(sara));
     }
 
     @Test

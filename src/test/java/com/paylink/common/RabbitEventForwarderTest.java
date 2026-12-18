@@ -29,7 +29,7 @@ class RabbitEventForwarderTest {
         RabbitEventForwarder forwarder = new RabbitEventForwarder(
                 (exchange, routingKey, payload) -> sent.add(new Sent(exchange, routingKey, payload)));
         PaymentCompleted event = new PaymentCompleted(UUID.randomUUID(), "PL-1", UUID.randomUUID(),
-                Money.of("352.50"), "ELECTROCO", Instant.parse("2026-12-10T10:00:00Z"));
+                Money.of("350.00"), Money.of("352.50"), "ELECTROCO", Instant.parse("2026-12-10T10:00:00Z"));
 
         forwarder.forward(event);
 
@@ -44,7 +44,8 @@ class RabbitEventForwarderTest {
             throw new IllegalStateException("broker is down");
         };
         RabbitEventForwarder forwarder = new RabbitEventForwarder(broken);
-        PaymentFailed event = new PaymentFailed(UUID.randomUUID(), "PL-2", UUID.randomUUID(), "Biller refused",
+        PaymentFailed event = new PaymentFailed(UUID.randomUUID(), "PL-2", UUID.randomUUID(),
+                Money.of("120.00"), Money.of("122.50"), "Biller refused",
                 Instant.parse("2026-12-10T10:00:00Z"));
 
         assertDoesNotThrow(() -> forwarder.forward(event));

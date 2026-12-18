@@ -26,6 +26,7 @@ public class WalletFixture {
 
     public WalletFixture() {
         store.addWallet(new Wallet(WalletService.FEE_INCOME_WALLET_ID, null, WalletType.SYSTEM, "EGP"));
+        store.addWallet(new Wallet(WalletService.BILLER_PAYABLE_WALLET_ID, null, WalletType.SYSTEM, "EGP"));
     }
 
     /** Creates a customer wallet and tops it up with the given amount (if it is not zero). */
