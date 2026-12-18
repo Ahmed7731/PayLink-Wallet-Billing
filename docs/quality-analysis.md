@@ -13,7 +13,7 @@ The load test (100 payments per second for 1 minute) replaces them with measured
   new short transaction saves the result. With about 4 transactions of about 10 ms per payment (estimate) the
   average use is about 4 connections, so the pool of 20 (`DB_POOL_SIZE`) leaves a large margin.
 - **The wallet lock is per wallet.** `SELECT ... FOR UPDATE` makes two payments of one wallet wait a few
-  milliseconds. Other wallets do not wait. Hard case 4 passed with 2 and with 20 simultaneous holds on PostgreSQL.
+  milliseconds. Other wallets do not wait. The existing 2- and 20-request tests use an in-memory fixture. The Compose smoke test adds a two-request PostgreSQL check; use its actual CI result in the report.
 - **Weak point.** A balance is a sum over the ledger rows of the wallet. The index `idx_ledger_wallet_bucket` keeps it
   fast today. If the load test shows a problem, a stored balance changed in the same transaction is the fix.
 
@@ -24,8 +24,7 @@ The load test (100 payments per second for 1 minute) replaces them with measured
   the threads that ElectroCo needs (NFR-3).
 - **Notifications and reconciliation cannot stop a payment.** They run from events sent after the commit. If the SMS
   provider is down the payment is still Completed and the message is retried 3 times (hard case 5).
-- **Single points of failure.** One application and one database. A restart loses nothing, because every payment
-  state is in the database. We accept this for Phase 2 and the pipeline has a rollback step.
+- **Single points of failure.** One application and one database. Payments and notifications already saved in PostgreSQL survive a restart. A message not yet accepted by the broker can still be lost. We accept this for Phase 2 and the pipeline has a rollback step.
 - **Risk.** If the broker is down at the moment of the commit, the event is lost until an outbox table exists (ADR 0004).
 
 ## Modifiability

@@ -176,6 +176,12 @@ public class JdbcPaymentStore implements PaymentStore {
     }
 
     @Override
+    public Optional<RefundRequest> lockRefundRequest(long requestId) {
+        return jdbc.query("SELECT " + REFUND_COLUMNS + " FROM refund_request WHERE id = ? FOR UPDATE",
+                (rs, rowNum) -> mapRefund(rs), requestId).stream().findFirst();
+    }
+
+    @Override
     public Optional<RefundRequest> findOpenRefundOf(UUID paymentId) {
         return jdbc.query("SELECT " + REFUND_COLUMNS + " FROM refund_request"
                 + " WHERE payment_id = ? AND status IN ('PENDING', 'APPROVED')", (rs, rowNum) -> mapRefund(rs),

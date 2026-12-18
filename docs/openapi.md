@@ -1,34 +1,12 @@
-# OpenAPI documentation
+# OpenAPI
 
-The brief asks for at least 20 REST endpoints documented with OpenAPI.
+The springdoc starter is already installed. With Compose running, open
+[Swagger UI](http://localhost:8080/swagger-ui.html) or the [live OpenAPI description](http://localhost:8080/v3/api-docs).
+The live description is the full API. `docs/api/openapi-accounts-wallet-config.yaml` is a partial static reference.
 
-## Add it
+The hosted Compose job runs `python3 scripts/smoke.py`; it checks there are at least 20 application operations,
+excluding `/mock` controls. To save the actual API spec for the report from your verified stack:
 
-Add the springdoc starter for Spring MVC to `pom.xml`:
-
-```xml
-<dependency>
-  <groupId>org.springdoc</groupId>
-  <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-  <version><!-- the 2.x release that supports Spring Boot 3.5, check Maven Central --></version>
-</dependency>
+```sh
+curl --fail --silent --show-error http://localhost:8080/v3/api-docs -o docs/api/openapi.json
 ```
-
-springdoc 2.x is the line for Spring Boot 3; springdoc 3.x is for Spring Boot 4. Pick the exact 2.x version
-from the springdoc project page and Maven Central, and run `mvn verify` before you commit it.
-
-Then the application serves:
-
-- `http://localhost:8080/v3/api-docs` (the JSON description)
-- `http://localhost:8080/swagger-ui.html` (the interactive page)
-
-## Count the documented endpoints
-
-With the stack running:
-
-```
-scripts/count-endpoints.sh
-```
-
-It prints how many operations (a path plus a method) the description contains and fails below 20.
-Every controller method needs `@Operation(summary = "...")` so the description is readable.

@@ -25,6 +25,14 @@ public class PaymentEventPublisher {
         observers.remove(observer);
     }
 
+    /** Broker delivery retries a storage failure rather than acknowledging and losing the event. */
+    public void publishForBroker(PaymentEvent event) {
+        Objects.requireNonNull(event, "event");
+        for (PaymentObserver observer : observers) {
+            observer.onPaymentEvent(event);
+        }
+    }
+
     public void publish(PaymentEvent event) {
         Objects.requireNonNull(event, "event");
         for (PaymentObserver observer : observers) {

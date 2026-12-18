@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Port for saving notifications. The database adapter is added with the schema. */
+/** Port for saving notifications. */
 public interface NotificationRepository {
 
     Notification save(Notification notification);

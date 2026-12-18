@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Keeps notifications in memory. Used by tests and until the database adapter exists. */
+/** Keeps notifications in memory. Used by tests. */
 public class InMemoryNotificationRepository implements NotificationRepository {
 
     private final Map<UUID, Notification> store = new ConcurrentHashMap<>();

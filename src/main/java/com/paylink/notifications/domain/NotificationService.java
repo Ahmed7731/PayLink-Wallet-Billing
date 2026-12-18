@@ -45,7 +45,7 @@ public class NotificationService implements PaymentObserver {
     }
 
     @Override
-    public void onPaymentEvent(PaymentEvent event) {
+    public synchronized void onPaymentEvent(PaymentEvent event) {
         for (Channel channel : CUSTOMER_CHANNELS) {
             Optional<NotificationTemplate> template = templates.find(channel, event.type());
             if (template.isEmpty() || alreadyNotified(event, channel)) {
@@ -55,6 +55,7 @@ public class NotificationService implements PaymentObserver {
                     event.paymentId(),
                     event.accountId(),
                     channel,
+                    template.get().code(),
                     template.get().render(event),
                     clock.instant());
             repository.save(notification);
@@ -63,12 +64,12 @@ public class NotificationService implements PaymentObserver {
     }
 
     /** Tries again the messages that failed earlier. Returns how many were tried. */
-    public int retryFailed() {
+    public synchronized int retryFailed() {
         Instant now = clock.instant();
         int retried = 0;
         for (Notification notification : repository.findByStatus(NotificationStatus.PENDING)) {
-            Instant nextTry = notification.lastAttemptAt().plus(retryPolicy.retryDelay());
-            if (!nextTry.isAfter(now)) {
+            Instant lastAttempt = notification.lastAttemptAt();
+            if (lastAttempt == null || !lastAttempt.plus(retryPolicy.retryDelay()).isAfter(now)) {
                 attemptSend(notification);
                 retried++;
             }
