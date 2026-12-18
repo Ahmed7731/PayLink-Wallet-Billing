@@ -33,6 +33,11 @@ paylink:
     callback-secret: ${BILLER_CALLBACK_SECRET:dev-secret}
     electroco:
       signing-secret: ${ELECTROCO_SIGNING_SECRET:electroco-v2-signing-secret}
+  notifications:
+    max-retries: ${NOTIFICATION_MAX_RETRIES:3}
+    retry-delay: ${NOTIFICATION_RETRY_DELAY:PT1M}
+    poll-interval-ms: ${NOTIFICATION_POLL_INTERVAL_MS:30000}
+
 management:
   endpoints:
     web:

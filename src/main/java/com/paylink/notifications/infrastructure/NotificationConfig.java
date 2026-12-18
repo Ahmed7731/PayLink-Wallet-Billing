@@ -13,20 +13,17 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/**
- * Wires the Notifications module. Payment Processing only needs the
- * {@link PaymentEventPublisher} bean: it publishes a result after the payment
- * state is saved and does not know who listens.
- */
+/** Wires the Notifications module and subscribes the service to the in-process publisher. */
 @Configuration
 @EnableScheduling
 public class NotificationConfig {
 
     @Bean
-    public NotificationRepository notificationRepository() {
-        return new InMemoryNotificationRepository();
+    public NotificationRepository notificationRepository(JdbcTemplate jdbc) {
+        return new JdbcNotificationRepository(jdbc);
     }
 
     @Bean
@@ -37,7 +34,7 @@ public class NotificationConfig {
     }
 
     @Bean
-        public PaymentEventPublisher notificationEventPublisher() {
+    public PaymentEventPublisher notificationEventPublisher() {
         return new PaymentEventPublisher();
     }
 
@@ -45,13 +42,14 @@ public class NotificationConfig {
     public NotificationService notificationService(
             NotificationRepository repository,
             RetryPolicy retryPolicy,
-            PaymentEventPublisher publisher) {
+            PaymentEventPublisher publisher,
+            Clock clock) {
         Map<Channel, NotificationSender> senders = Map.of(
                 Channel.SMS, new MockNotificationSender(),
                 Channel.EMAIL, new MockNotificationSender(),
                 Channel.PUSH, new MockNotificationSender());
         NotificationService service = new NotificationService(
-                repository, senders, NotificationTemplates.defaults(), Clock.systemUTC(), retryPolicy);
+                repository, senders, NotificationTemplates.defaults(), clock, retryPolicy);
         publisher.subscribe(service);
         return service;
     }

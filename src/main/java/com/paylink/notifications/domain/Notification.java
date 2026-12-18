@@ -18,14 +18,45 @@ public final class Notification {
     private Instant lastAttemptAt;
 
     private Notification(
-            UUID paymentId, UUID accountId, Channel channel, String message, Instant createdAt) {
-        this.id = UUID.randomUUID();
+            UUID id,
+            UUID paymentId,
+            UUID accountId,
+            Channel channel,
+            String message,
+            NotificationStatus status,
+            int attempts,
+            Instant lastAttemptAt,
+            Instant createdAt) {
+        this.id = Objects.requireNonNull(id, "id");
         this.paymentId = Objects.requireNonNull(paymentId, "paymentId");
         this.accountId = Objects.requireNonNull(accountId, "accountId");
         this.channel = Objects.requireNonNull(channel, "channel");
         this.message = Objects.requireNonNull(message, "message");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
-        this.status = NotificationStatus.PENDING;
+        this.status = Objects.requireNonNull(status, "status");
+        this.attempts = attempts;
+        this.lastAttemptAt = lastAttemptAt;
+    }
+
+    private Notification(
+            UUID paymentId, UUID accountId, Channel channel, String message, Instant createdAt) {
+        this(UUID.randomUUID(), paymentId, accountId, channel, message,
+                NotificationStatus.PENDING, 0, null, createdAt);
+    }
+
+    /** Rebuilds a stored notification from the repository. */
+    public static Notification restore(
+            UUID id,
+            UUID paymentId,
+            UUID accountId,
+            Channel channel,
+            String message,
+            NotificationStatus status,
+            int attempts,
+            Instant lastAttemptAt,
+            Instant createdAt) {
+        return new Notification(id, paymentId, accountId, channel, message,
+                status, attempts, lastAttemptAt, createdAt);
     }
 
     public static Notification create(
