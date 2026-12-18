@@ -34,6 +34,10 @@
 | 2026-12-15 | Ahmed Hassan | Documentation (Phase 2) | Instinct (Private Beta) | See Prompt 5 below: cover the whole checklist of issue #26 and the documentation items that belong to me. | The State and Strategy pattern notes, the pattern table, the OpenAPI annotations and a module page, and two rows of this log. | Rejected: the first plan added a new migration that seeded the three billers so the demo would have data. The migrations belong to the schema owner (ADR 0003), so it was dropped and the catalog is filled through the admin endpoints instead. |
 | 2026-12-16 | Mahmoud Sultan | CI fix | Claude (Sonnet 5.5) | See Prompt 8 below: I pasted the failing "Build the application image" log, and later said that re-running did not help. | First answer: wait and re-run, because the 429 from Docker Hub is probably temporary. Second answer: pull the base images from the public AWS mirror (public.ecr.aws) instead of Docker Hub. | Fixed: re-running several times did not help, so the first answer was wrong. The mirror worked for the Dockerfile (build-and-test turned green). While applying it I broke docker-compose.yml with a formatting mistake (YAML error) and fixed it in a second commit. |
 | 2026-12-17 | Mahmoud Sultan | CI fix | Claude (Sonnet 5.5) | See Prompt 9 below: the docker check failed after Ahmed merged main into our branches; I pasted the Docker files and then the docker compose logs. | Claude found in the logs that two beans were both named paymentEventPublisher (Payments and Notifications), so the app did not start and the health check failed. | Fixed: the bean name in my NotificationConfig was written by Claude and clashed with the Payments bean. I renamed mine to notificationEventPublisher on both branches (PR #34 and PR #39); CI runs #229 to #232 are green. |
+| 2026-12-17 | Mark Emad | Patterns (Phase 2) | DeepSeek | See Prompt 11 below: write Adapter, Factory and Command pattern notes matching the repository style. | Draft notes for rows 4 and 6 of `docs/patterns/README.md`, but kept the old `billerintegration` package path and omitted risks in the critique. | Fixed: corrected the paths to `com.paylink.biller` and `com.paylink.payment.api`, added the real risks (process-local `billIds` cache, callback secret verification, retry command recording) and verified against `BillerAdapterFactoryTest`, `HardCase8NewBillerTest` and `StatusQueryRetryTest`. |
+| 2026-12-17 | Mark Emad | Integration (Phase 2) | DeepSeek | See Prompt 12 below: diagnose RabbitMQ `PRECONDITION_FAILED` on `paylink.events.dlx` and missing `reconciliation.settlement-file` queue. | First plan kept both `BrokerConfiguration` and `ReconciliationConfiguration` topologies and two `MessageConverter` beans, and kept `SettlementFileRabbitForwarder`. | Rejected in part: two parallel queues and duplicate publishers would leave `paylink.reconciliation` unconsumed and risk non-JSON fallback. Unified on `BrokerTopology` (`paylink.reconciliation`), removed `SettlementFileRabbitForwarder`, made `RabbitEventForwarder` run `AFTER_COMMIT`, and updated `ReconciliationBrokerTest`. |
+| 2026-12-18 | Mark Emad | Notifications integration (Phase 2) | DeepSeek | See Prompt 13 below: connect Notifications to the broker so live payments send SMS/push and persist notifications. | Initial wiring left `NotificationConfig` on `InMemoryNotificationRepository` and had no consumer for `paylink.notifications`. | Fixed: added `NotificationRabbitListener` on `BrokerTopology.NOTIFICATIONS_QUEUE`, `JdbcNotificationRepository`, `Notification.restore(...)`, and migration `V10__notifications_persistence.sql` (UUID `id`, `message` column) to match the domain model. |
+| 2026-12-18 | Mark Emad | CI, Docker and coverage (Phase 2) | DeepSeek | See Prompt 14 below: fix Docker/YAML/Maven failures and raise biller + reconciliation branch coverage to ≥70%. | First fix left duplicated `rabbitmq.listener.simple` lines in `application.yml` (SnakeYAML line 36 error), duplicated `spring-boot-starter-amqp` in `pom.xml`, and called non-existent `ReconciliationReport.recordCount()`. | Fixed: removed the duplicated YAML and POM blocks, replaced the invalid assertion with `differences().size()`, added `ElectroCoMockControllerTest.statusRejectsInvalidJson`, and raised `biller`/`reconciliation` coverage with unit tests for parser, controller, adapters, mock faults and config classes. |
 ## Full prompts
 
 ### Ahmed Mansour
@@ -309,7 +313,7 @@ constrains:
 - Keep it beginner-friendly: simple acceptance criteria(three Ac) 
 
 
-outpot:
+output:
 docs/parts/stories-19-24.md
 #### Prompt 2
 
@@ -413,6 +417,7 @@ constrains:
 
 Output:
 .md file with a name "use cases 1-28"
+
 #### Prompt 8
 You have the files 
 Role: You are a system analyst and a strict reviewer. Review the use cases and fix anything you find wrong and write what you found 
@@ -447,6 +452,7 @@ constrains:
 
 Output:
 .puml file named use case diagram
+
 #### Prompt 10
 You have the files 
 Role: You are a system analyst you are helping a student make a use case diagram
@@ -462,6 +468,63 @@ constrains:
 
 Output:
 .puml file named use case diagram 
+
+#### Prompt 11
+
+Role: You are a Java developer who knows the GoF design patterns well and writes pattern notes for a student project.
+
+Context: PayLink is a Spring Boot bill-payment backend. I am Mark Emad and own patterns 4 (Adapter and Factory) and 6 (Command) in `docs/patterns/README.md`. I attach the existing notes `state-payment.md`, `strategy-fees.md`, `chain-of-responsibility.md`, the `README.md` table, and the source files for `BillerAdapter`, `ElectroCoAdapter`, `AquaCoAdapter`, `TopUpNetAdapter`, `BillerAdapterFactory`, `RealBillerGateway`, `RetryCommand`, `StatusQueryRetry`, `PaymentUnknownListener`, and `RetryScheduler`.
+
+Constraints:
+- Match the exact structure of the existing notes: Problem, Code before, AI refactoring prompt, AI answer, Critique, Final code.
+- Use the real package paths (`com.paylink.biller`, `com.paylink.payment.api`), not the old `expected: .../billerintegration`.
+- Include at least 4 real risks in the critique (cache locality, callback secret, fallback by ServiceType, retry recording).
+- Two separate files: `adapter-factory.md` and `command-retry.md`.
+
+Output: the two Markdown files and the updated rows 4 and 6 of `docs/patterns/README.md`.
+
+#### Prompt 12
+
+Role: You are a Spring Boot and RabbitMQ engineer debugging a local Docker stack.
+
+Context: The app fails on startup with `ShutdownSignalException: PRECONDITION_FAILED - inequivalent arg 'type' for exchange 'paylink.events.dlx': received 'topic' but current is 'fanout'` and then `NOT_FOUND - no queue 'reconciliation.settlement-file'`. I attach `BrokerConfiguration.java`, `BrokerTopology.java`, `ReconciliationConfiguration.java`, `ReconciliationRabbitListener.java`, `SettlementFileRabbitForwarder.java`, and `RabbitEventForwarder.java`.
+
+Constraints:
+- Explain why the queue is missing even after deleting it in `rabbitmqctl`.
+- Choose one consistent topology instead of two, and say exactly which files to delete or change.
+- Keep the event flow after transaction commit.
+- Update the tests accordingly.
+
+Output: the exact root cause, the files to change/delete, and updated test code.
+
+#### Prompt 13
+
+Role: You are a Spring Boot engineer finishing the event-driven Notifications module.
+
+Context: `PaymentServiceImpl` publishes `PaymentCompleted` and `PaymentFailed` to RabbitMQ (`paylink.events` → `paylink.notifications`), but the Notifications module only has an in-memory `PaymentEventPublisher` and `InMemoryNotificationRepository`. There is no consumer of `paylink.notifications`, and `application.yml` has notification keys. I attach `NotificationConfig.java`, `NotificationService.java`, `Notification.java`, `NotificationRepository.java`, `NotificationTemplate.java`, `V6__integration_notifications_reconciliation.sql`, and `application.yml`.
+
+Constraints:
+- Consume `BrokerTopology.NOTIFICATIONS_QUEUE` and publish `notifications.domain.PaymentEvent` to the existing `PaymentEventPublisher`.
+- Do not change the Payment module; fetch bill amount/total via `PaymentService.getPayment(id)` because common events lack `billAmount`.
+- Add JDBC persistence and a Flyway migration that matches `Notification` (UUID id, message column).
+- Add unit tests for the listener, repository, config, scheduler and mock sender.
+
+Output: the new/updated Java classes, the SQL migration, `application.yml` block, and the tests.
+
+#### Prompt 14
+
+Role: You are a build and test engineer.
+
+Context: After merging, CI fails because `application.yml` has a SnakeYAML `ScannerException` on line 36 (`default-requeue-rejected`), `pom.xml` has a duplicate `spring-boot-starter-amqp` dependency, `ReconciliationServiceImplBranchTest` calls a non-existent `ReconciliationReport.recordCount()`, and `ElectroCoMockControllerTest.payRejectsInvalidJsonAndSignature` expects 400 for `"{}"`. Also `biller` and `reconciliation` branch coverage is below 70%. I attach the error logs and the current test files.
+
+Constraints:
+- Fix the YAML by keeping one `rabbitmq.listener.simple` block and no tabs.
+- Fix the POM duplication and keep all plugins.
+- Fix the two failing tests without weakening assertions.
+- Add tests for `SettlementFileParser`, `ReconciliationController`, `SpringRetryScheduler`, `RealBillerGateway`, `AquaCoAdapter`, `ElectroCoAdapter`, mock controllers, `MockFaultState`, and `Jdbc*` stores.
+- Verify with `mvn clean verify`.
+
+Output: corrected files and a list of newly added tests with expected coverage increase.
 
 ### Ahmed Hassan
 
@@ -511,7 +574,79 @@ them, the OpenAPI description of my endpoints in the form the repository already
 
 
 
+## Lessons about AI
 
+We used AI at every stage (requirements, design, implementation, tests, CI, Docker and documentation)
+and logged every prompt in `docs/prompt-log.md`. The final log has **36 entries**:
+**21 from Phase 1** (requirements, diagrams, DevOps foundation) and **15 from Phase 2**
+(implementation, patterns, broker integration, CI fixes and coverage).
+
+### Where AI helped
+
+- **Speed and structure.** AI produced a full first draft quickly in every stage: user stories
+  with Given/When/Then (FR-1 to FR-28), PlantUML diagrams (class, ER, state, use case, sequence),
+  a Spring Boot repository skeleton, Flyway migrations, unit tests and pattern notes in the
+  repository style.
+- **Pattern scaffolding.** In Phase 2, AI drafts for State, Strategy, Chain of Responsibility,
+  Adapter/Factory, Observer and Command followed the GoF structure and matched the brief's
+  section 2.5–2.6 rules. For example, `PaymentStateMachineTest` verifies all 64 state pairs and
+  exactly 9 allowed transitions; `FeeStrategyTest` covers the 200.00 / 200.01 tier boundary.
+- **Fast bug localisation.** In the broker failure (`PRECONDITION_FAILED` on
+  `paylink.events.dlx`), the CI log + source files let DeepSeek identify the duplicate exchange
+  type and missing `reconciliation.settlement-file` queue in one pass, and point to the
+  duplicated reconciliation topology.
+- **Test generation and coverage.** Targeted DeepSeek prompts produced tests that raised
+  `biller` and `reconciliation` branch coverage above 70% (`SettlementFileParserTest`,
+  `ReconciliationControllerTest`, `TopUpNetAdapterTest`, `BillerSettingsTest`,
+  `ElectroCoMockControllerTest`, mock fault tests).
+
+### Where AI failed
+
+- **Hallucinated or stale project assumptions.** AI sometimes used wrong package paths
+  (`billerintegration` instead of `com.paylink.biller`) and invented configuration details
+  (a 10,000 EGP top-up maximum, fixed 10-minute inquiry validity) that were not in the brief.
+  In the prompt log, **22 entries were “Fixed” and 7 were “Rejected / rejected in part”** —
+  **29 of 36 entries (80.6%) required correction or rejection before use**.
+- **Ignored hidden constraints.** In Phase 1, the first DevOps prompt skipped dot-files
+  (`.gitignore`, `.dockerignore`, `.env.example`, `.github/`) and had to be fixed manually;
+  the first use-case diagram was unreadable on a PDF page until a portrait-layout constraint
+  was added (Gemini).
+- **Broken integration assumptions.** In Phase 2, DeepSeek kept two parallel reconciliation
+  topologies (`paylink.reconciliation` and `reconciliation.settlement-file`), two
+  `MessageConverter` beans and a separate `SettlementFileRabbitForwarder`, and initially left
+  Notifications with `InMemoryNotificationRepository` and no RabbitMQ consumer. These were
+  only caught by reading the broker logs and checking the queue backlog.
+- **Bad test assumptions.** AI wrote a test where a BASIC account paid 10,000 EGP, ignoring
+  the 5,000 EGP daily limit; another test expected 400 for `"{}"` which is valid JSON.
+  Both were caught by running the suite.
+- **CI/Docker tool limits.** On Docker Hub rate limits (`429 Too Many Requests`), re-running
+  did not help; the working fix was pulling base images from `public.ecr.aws`. AI also
+  introduced a YAML formatting error and a duplicate `spring-boot-starter-amqp` dependency
+  during merge fixes, both caught by `mvn verify` and `docker compose up`.
+
+### Numbers by tool and phase
+
+| Tool | Entries | Notes |
+|---|---:|---|
+| Claude (Sonnet 5.5) | 23 | Phase 1 and Ahmed Mansour / Mahmoud Sultan / early Mark Emad work |
+| Instinct (Private Beta) | 5 | Ahmed Hassan — requirements, sequence diagrams, Payments module |
+| DeepSeek | 4 | Mark Emad — Phase 2 patterns, broker integration, notifications, CI/coverage |
+| ChatGPT (GPT-6) | 2 | Mahmoud Sultan — problem summary and FR-1–FR-9 stories |
+| Gemini (3.8 Flash) | 2 | Mark Emad — use-case diagram layout |
+
+| Verdict | Count | Share |
+|---|---:|---:|
+| Accepted as-is | 7 | 19.4% |
+| Fixed before use | 22 | 61.1% |
+| Rejected / rejected in part | 7 | 19.4% |
+
+In Phase 2 alone (**15 entries**): **9 Claude** (Ahmed Mansour 5, Mahmoud Sultan 4),
+**2 Instinct** (Ahmed Hassan), and **4 DeepSeek** (Mark Emad — 3 Fixed, 1 Rejected in part);
+overall Phase 2 verdicts were **11 Fixed, 3 Rejected/rejected in part, 1 Accepted**.
+The pattern is consistent across all tools: AI is very effective for structured first drafts
+and repetitive code/test scaffolding, but every architectural, broker, persistence and
+boundary-value decision needed verification against the brief, the SQL migrations, the
+Docker logs and the test suite.s
 
 
 
