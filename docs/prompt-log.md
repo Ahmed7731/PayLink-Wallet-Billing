@@ -28,8 +28,12 @@
 | 2026-11-22 | Ahmed Hassan | Requirements | Instinct (Private Beta) | See Prompt 1 below: request summary for FR-10 to FR-18 user stories. | Nine stories covering deduplication, allowed states, holds, timeouts, callbacks, adapters, fees, commission and limits. Unspecified fee/limit, rounding and retry details are labelled proposed decisions rather than official rules. | Fixed: self-review checked the draft against sections 2.5 and 3.2, preserving Unknown funds and the original Must/Should priorities; unspecified details remain labelled proposed decisions. |
 | 2026-11-22 | Ahmed Hassan | Design | Instinct (Private Beta) | See Prompt 2 below: request summary for the pay-bill and failed-payment-refund sequence diagrams. | PlantUML sources show inquiry/quote, atomic hold, success/refusal/Unknown, delayed callback deduplication and a once-only ledger release before Refunded. Study notes explain the money example and questions for the TA. | Fixed: self-review kept Completed terminal, separated optional FR-27, and clarified that notification failure cannot undo a committed financial outcome. |
 | 2026-11-22 | Ahmed Hassan | Review preparation | Instinct (Private Beta) | See Prompt 3 below: actual follow-up request to complete the remaining items. | Prepared the documentation branch for teammate review, checked the log against the real drafting history, and kept unresolved decisions and personal review status visible. | Accepted: the follow-up was used to prepare the documentation branch and reconcile the log with the drafting history. This does not claim that Ahmed studied or approved the technical choices. |
+| 2026-12-15 | Mahmoud Sultan | Pattern note: Observer | Claude (Sonnet 5.5) | Prompt 1 below: refactoring `PaymentService.complete` to apply the Observer pattern with explicit constraints and trade-offs. | A refactored Observer structure (`PaymentEvent`, `PaymentObserver`, `PaymentEventPublisher`, `NotificationObserver`) and a short trade-offs summary. | Fixed: kept the core decoupling structure, but addressed key gaps in the final code—separating per-channel delivery so an SMS failure does not block push, switching to `CopyOnWriteArrayList` instead of `ArrayList`, adding duplicate-event protection (`DuplicateEventTest`) and retry tracking (`RetryPolicy`), and flagging post-commit event publishing for the team. |
+| 2026-12-16 | Mahmoud Sultan | Notifications: email channel | Claude (Sonnet 5.5) | Prompt 2 below: extending the Observer notification flow to support email templates alongside SMS and push using a strict TDD cycle. | An email channel implementation structured across three TDD commits: failing tests first, email templates and channel wiring, and a final cleanup. | Fixed: the initial green implementation broke an existing test (`NotificationTemplateTest`) that explicitly asserted no email template existed. Updated the outdated assertion to match the new specification and made email dispatch conditional on a configured email provider so existing SMS/push setups remain unaffected. |
 | 2026-12-15 | Ahmed Hassan | Implementation (Phase 2) | Instinct (Private Beta) | See Prompt 4 below: build the Payments part of Phase 2 against migrations V3 and V4, the ADRs and issue #26, in the style of the accounts module. | Three packages (`payment`, `fees`, `billercatalog`), 85 unit tests on in-memory storage, the two pattern notes and a page for the endpoints. | Fixed: the tests found three real defects in the first version. A rejected payment lost its reason, the biller reference was only saved when a payment completed so a late callback could not find an Unknown payment, and the re-check before paying sent the old bill amount to the biller, which hid a changed bill. All three were fixed and the suite of 162 tests is green. |
 | 2026-12-15 | Ahmed Hassan | Documentation (Phase 2) | Instinct (Private Beta) | See Prompt 5 below: cover the whole checklist of issue #26 and the documentation items that belong to me. | The State and Strategy pattern notes, the pattern table, the OpenAPI annotations and a module page, and two rows of this log. | Rejected: the first plan added a new migration that seeded the three billers so the demo would have data. The migrations belong to the schema owner (ADR 0003), so it was dropped and the catalog is filled through the admin endpoints instead. |
+| 2026-12-16 | Mahmoud Sultan | CI fix | Claude (Sonnet 5.5) | See Prompt 8 below: I pasted the failing "Build the application image" log, and later said that re-running did not help. | First answer: wait and re-run, because the 429 from Docker Hub is probably temporary. Second answer: pull the base images from the public AWS mirror (public.ecr.aws) instead of Docker Hub. | Fixed: re-running several times did not help, so the first answer was wrong. The mirror worked for the Dockerfile (build-and-test turned green). While applying it I broke docker-compose.yml with a formatting mistake (YAML error) and fixed it in a second commit. |
+| 2026-12-17 | Mahmoud Sultan | CI fix | Claude (Sonnet 5.5) | See Prompt 9 below: the docker check failed after Ahmed merged main into our branches; I pasted the Docker files and then the docker compose logs. | Claude found in the logs that two beans were both named paymentEventPublisher (Payments and Notifications), so the app did not start and the health check failed. | Fixed: the bean name in my NotificationConfig was written by Claude and clashed with the Payments bean. I renamed mine to notificationEventPublisher on both branches (PR #34 and PR #39); CI runs #229 to #232 are green. |
 ## Full prompts
 
 ### Ahmed Mansour
@@ -250,6 +254,45 @@ Is everything fine, should I upload?
 Question 4:
 
 Then fix all of this and give me the final version.
+
+### Prompt 3
+
+```text
+Role: You are a senior Java developer refactoring a payment service.
+
+Context: PayLink is a Spring Boot bill-payment backend. When a payment reaches Completed or Failed,
+the customer must get an SMS and a push message. The code below calls both providers directly.
+
+Constraints:
+- Apply the Observer pattern.
+- A failing provider must never roll back or fail the payment.
+- No message is sent while a payment is Unknown.
+- The payment code must not know which observers exist.
+
+Output: the refactored code, key edge cases to watch for, and one short paragraph on the trade-offs.
+```
+
+### Prompt 4
+
+Context: PayLink Phase 2 (`Notifications` module).
+
+Now that SMS and push notifications are decoupled via the Observer pattern, help me extend the module to support the email channel as well:
+- Follow a clean 3-step TDD cycle (failing tests first, minimal implementation, then cleanup).
+- Add email templates and wire the email channel without breaking existing SMS/push behavior when no email provider is configured.
+- Highlight any existing unit tests or assumptions that might conflict with adding the new channel so I can review and update them cleanly.
+
+### Prompt 5
+
+I keep re-running the job and it still does not accept it. What else should I do, since you told me to re-run it?
+
+Before this I pasted the log of the failed "Build the application image" step, which ended with "429 Too Many Requests: too many failed login attempts for username or IP address".
+
+### Prompt 6
+
+These are the Docker files (Dockerfile and docker-compose.yml). When my friend merges the pull request, the docker check fails. I want to solve the problem.
+
+Then I pasted the output of the "Show logs if something failed" step from the failed docker job, with no extra words.
+
 
 ### Mark Emad
 
