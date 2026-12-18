@@ -49,11 +49,14 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class PaymentServiceImpl implements PaymentService {
 
     public static final String ACTOR = "payment-service";
 
+    private static final Logger LOG = Logger.getLogger(PaymentServiceImpl.class.getName());
     private static final int MAX_KEY_LENGTH = 100;
 
     private final PaymentStore store;
@@ -144,6 +147,11 @@ public class PaymentServiceImpl implements PaymentService {
         if (!inquiry.accountId().equals(account.id())) {
             throw ApiException.conflict("INQUIRY_NOT_YOURS", "This inquiry belongs to another account");
         }
+        String fingerprint = fingerprint(account.id(), inquiry.billerServiceId(), inquiry, command.agentId());
+        Optional<IdempotencyRecord> seen = store.findIdempotency(account.id(), key);
+        if (seen.isPresent()) {
+            return replay(seen.get(), fingerprint);
+        }
         BillerServiceView service = catalog.requireActiveService(inquiry.billerServiceId());
         Instant now = clock.instant();
         if (now.isAfter(inquiry.expiresAt())) {
@@ -153,11 +161,6 @@ public class PaymentServiceImpl implements PaymentService {
         FeeQuote quote = fees.quote(service.billerId(), service.id(), service.serviceType(), inquiry.billAmount());
         if (!quote.feeAmount().equals(inquiry.feeAmount())) {
             throw ApiException.conflict("QUOTE_CHANGED", "The service fee changed, run the inquiry again");
-        }
-        String fingerprint = fingerprint(account.id(), service.id(), inquiry, command.agentId());
-        Optional<IdempotencyRecord> seen = store.findIdempotency(account.id(), key);
-        if (seen.isPresent()) {
-            return replay(seen.get(), fingerprint);
         }
         Payment payment = new Payment(UUID.randomUUID(), newPaymentReference(), account.id(), command.agentId(),
                 service.id(), inquiry.id(), null, inquiry.billAmount(), quote.feeAmount(), quote.totalAmount(),
@@ -268,18 +271,18 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public RefundRequestView decideRefund(long requestId, boolean approve, Long staffUserId, String decisionReason,
                                           String actor) {
-        RefundRequest request = store.findRefundRequest(requestId).orElseThrow(
-                () -> ApiException.notFound("REFUND_NOT_FOUND", "Refund request " + requestId + " does not exist"));
-        if (request.status() != RefundStatus.PENDING) {
-            throw ApiException.conflict("REFUND_ALREADY_DECIDED",
-                    "This refund request is already " + request.status());
-        }
-        Payment payment = requirePayment(request.paymentId());
-        AccountView account = accounts.getAccount(payment.accountId());
         Instant now = clock.instant();
         String why = decisionReason == null || decisionReason.isBlank()
                 ? (approve ? "Refund approved" : "Refund declined") : decisionReason.trim();
         RefundRequest decided = store.inTransaction(() -> {
+            RefundRequest request = store.lockRefundRequest(requestId).orElseThrow(
+                    () -> ApiException.notFound("REFUND_NOT_FOUND", "Refund request " + requestId + " does not exist"));
+            if (request.status() != RefundStatus.PENDING) {
+                throw ApiException.conflict("REFUND_ALREADY_DECIDED",
+                        "This refund request is already " + request.status());
+            }
+            Payment payment = requirePayment(request.paymentId());
+            AccountView account = accounts.getAccount(payment.accountId());
             RefundRequest saved = store.updateRefundRequest(new RefundRequest(request.id(), request.paymentId(),
                     request.requestedBy(), approve ? RefundStatus.APPROVED : RefundStatus.DECLINED, request.reason(),
                     why, request.requestedAt(), now));
@@ -360,6 +363,8 @@ public class PaymentServiceImpl implements PaymentService {
         try {
             answer = billers.pay(service, sent.reference(), inquiry.inputValues(), sent.billAmount());
         } catch (RuntimeException e) {
+            // An unclassified error is not proof the biller received nothing. Keep the hold and log the cause.
+            LOG.log(Level.WARNING, "Biller call outcome unknown for " + sent.reference(), e);
             answer = new BillerAnswer(BillerOutcome.UNKNOWN, sent.reference(),
                     "The biller did not answer in time");
         }
@@ -386,6 +391,8 @@ public class PaymentServiceImpl implements PaymentService {
                     ? "The biller confirmed the payment" : reason;
             Payment current = transition(payment, PaymentStatus.COMPLETED, why);
             wallets.capture(current.id(), ACTOR);
+            wallets.credit(WalletService.BILLER_PAYABLE_WALLET_ID, current.billAmount(), EntryType.BILLER_PAYABLE,
+                    current.id(), "Biller payable of " + service.billerCode(), ACTOR);
             CommissionCredit commission = fees.recordCommission(current.id(), current.agentId(),
                     current.feeAmount(), ACTOR);
             Money income = current.feeAmount().subtract(commission.amount());

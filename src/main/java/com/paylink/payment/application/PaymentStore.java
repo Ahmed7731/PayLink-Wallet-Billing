@@ -53,6 +53,12 @@ public interface PaymentStore {
 
     Optional<RefundRequest> findRefundRequest(long requestId);
 
+    /**
+     * The same row, locked for the rest of the transaction (SELECT ... FOR UPDATE). Two staff who approve the same
+     * request at the same moment must not both credit the wallet.
+     */
+    Optional<RefundRequest> lockRefundRequest(long requestId);
+
     Optional<RefundRequest> findOpenRefundOf(UUID paymentId);
 
     RefundRequest updateRefundRequest(RefundRequest request);

@@ -27,11 +27,12 @@ public class PaymentEventPublisher {
 
     public void completed(Payment payment, String billerCode) {
         publisher.publish(new PaymentCompleted(payment.id(), payment.reference(), payment.accountId(),
-                payment.totalAmount(), billerCode, clock.instant()));
+                payment.billAmount(), payment.totalAmount(), billerCode, clock.instant()));
     }
 
     public void failed(Payment payment, String reason) {
-        publisher.publish(new PaymentFailed(payment.id(), payment.reference(), payment.accountId(), reason,
+        publisher.publish(new PaymentFailed(payment.id(), payment.reference(), payment.accountId(),
+                payment.billAmount(), payment.totalAmount(), reason,
                 clock.instant()));
     }
 
