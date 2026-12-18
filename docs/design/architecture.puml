@@ -1,0 +1,63 @@
+@startuml
+title PayLink architecture: modular monolith with an event broker
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam nodesep 25
+skinparam ranksep 35
+
+actor "Customer / Agent" as User
+actor "Support / Admin" as Staff
+
+rectangle "PayLink application (Spring Boot, Java 21)" as App {
+  component "REST controllers\n(OpenAPI)" as Web
+
+  package "Payment flow (direct calls through api interfaces)" {
+    component "Payment Processing\n(State, idempotency)" as Payment
+    component "Accounts and Wallet\n(ledger, holds)" as Wallet
+    component "Fraud Checks\n(Chain of Responsibility)" as Fraud
+    component "Fees and Commissions\n(Strategy)" as Fees
+    component "Biller Catalog" as Catalog
+    component "Biller Integration\n(Adapter, Factory, Command)" as Billers
+  }
+
+  package "Event-driven modules (listen to events)" {
+    component "Notifications\n(Observer)" as Notif
+    component "Reconciliation" as Recon
+  }
+
+  component "EventPublisher\n(after commit)" as Publisher
+  component "ConfigProvider /\nAuditRecorder" as Shared
+}
+
+database "PostgreSQL 16\n27 tables, Flyway" as DB
+queue "RabbitMQ\nexchange paylink.events" as Broker
+cloud "Mock billers\nElectroCo, AquaCo, TopUpNet" as Mock
+
+User --> Web
+Staff --> Web
+Web --> Payment
+Web --> Wallet
+Web --> Catalog
+
+Payment --> Fraud : check
+Payment --> Fees : quote
+Payment --> Wallet : reserve, capture, release
+Payment --> Billers : pay, query status
+Payment --> Catalog : service and fields
+Payment ..> Publisher : PaymentCompleted,\nFailed, Unknown, Refunded
+Billers --> Mock : REST, XML, callback
+Billers ..> Publisher : SettlementFileReceived
+
+Publisher ..> Broker : publish
+Broker ..> Notif : queue paylink.notifications
+Broker ..> Recon : queue paylink.reconciliation
+
+Wallet --> DB
+Payment --> DB
+Fraud --> DB : read-only (payment)
+Notif --> DB
+Recon --> DB
+Shared --> DB
+Wallet --> Shared
+Fraud --> Shared
+@enduml
